@@ -1,0 +1,122 @@
+{
+  "D1-BE-001": {
+    "id": "D1-BE-001",
+    "role": "BE",
+    "status": "REVIEW",
+    "title": "Kiểm chứng DB, API và đề xuất hợp đồng bốn stage",
+    "priority": "P0",
+    "depends": "",
+    "evidence": "uv pytest 33 → 35 đạt, scripts.check 10 paths, Compose config/up/ps OK, PostgreSQL 17 có 14 bảng/19 FK, health synthetic, web 200. Bốn mẫu qua schema P1 563a987. Chờ P2 xác nhận đầu vào.",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T08:21:04.311093+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:21:04.467297+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:25:31.834724+00:00",
+        "status": "REVIEW",
+        "evidence": "uv pytest 33 → 35 đạt, scripts.check 10 paths, Compose config/up/ps OK, PostgreSQL 17 có 14 bảng/19 FK, health synthetic, web 200. Bốn mẫu qua schema P1 563a987. Chờ P2 xác nhận đầu vào.",
+        "approval": ""
+      }
+    ]
+  },
+  "D2-BE-001": {
+    "id": "D2-BE-001",
+    "role": "BE",
+    "status": "REVIEW",
+    "title": "Phiên hội thoại mô phỏng, quyền, giới hạn và lỗi adapter",
+    "priority": "P0",
+    "depends": "D1-BE-001",
+    "evidence": "uv pytest 41 đạt, tích hợp AI 96cf0f3 111 đạt, scripts.export/check 11 paths. Thiếu PR #8 thì ca thường 503, alert vẫn emergency. P2 kiểm tra với #8 và #16.",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T08:25:17.467299+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:26:14.941102+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:40:27.593182+00:00",
+        "status": "REVIEW",
+        "evidence": "uv pytest 41 đạt, tích hợp AI 96cf0f3 111 đạt, scripts.export/check 11 paths. Thiếu PR #8 thì ca thường 503, alert vẫn emergency. P2 kiểm tra với #8 và #16.",
+        "approval": ""
+      }
+    ]
+  },
+  "D3-BE-001": {
+    "id": "D3-BE-001",
+    "role": "BE",
+    "status": "REVIEW",
+    "title": "Bảo vệ tái đánh giá, SBAR, chia sẻ và phản hồi lặp",
+    "priority": "P0",
+    "depends": "",
+    "evidence": "uv pytest 44 đạt, tích hợp P1 114 đạt, Docker PostgreSQL 17 backend 22 đạt (test phiên chat và bootstrap dùng SQLite riêng), scripts.export/check 11 paths. P2 cần gửi expected_seq để chặn lặp, chưa kiểm thử đồng thời.",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T08:25:17.607057+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:40:48.876075+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:42:27.184538+00:00",
+        "status": "REVIEW",
+        "evidence": "uv pytest 44 đạt, tích hợp P1 114 đạt, Docker PostgreSQL 17 backend 22 đạt (test phiên chat và bootstrap dùng SQLite riêng), scripts.export/check 11 paths. P2 cần gửi expected_seq để chặn lặp, chưa kiểm thử đồng thời.",
+        "approval": ""
+      }
+    ]
+  },
+  "D4-BE-001": {
+    "id": "D4-BE-001",
+    "role": "BE",
+    "status": "REVIEW",
+    "title": "Chạy ba demo tích hợp và ghi phương án dự phòng",
+    "priority": "P0",
+    "depends": "",
+    "evidence": "uv pytest 44 đạt, AI #8 114 đạt, scripts.check 11 paths. Compose sạch P1 96cf0f3 P2 5cda2bb P3 e3fa027. scripts.smoke_demo và Chrome đạt ba ca, 410, API giữ 8 đợt sau restart, lượt 5 doctor rồi 409. Khung chat FE dùng fixture, chưa thử tải đồng thời. Xem backend/README.md.",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T08:25:17.761639+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:42:43.705815+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:45:56.951784+00:00",
+        "status": "REVIEW",
+        "evidence": "uv pytest 44 đạt, AI #8 114 đạt, scripts.check 11 paths. Compose sạch P1 96cf0f3 P2 5cda2bb P3 e3fa027. scripts.smoke_demo và Chrome đạt ba ca, 410, API giữ 8 đợt sau restart, lượt 5 doctor rồi 409. Khung chat FE dùng fixture, chưa thử tải đồng thời. Xem backend/README.md.",
+        "approval": ""
+      }
+    ]
+  }
+}

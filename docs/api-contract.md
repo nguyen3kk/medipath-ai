@@ -294,9 +294,46 @@ Các route sau chỉ để nhóm thống nhất trước khi viết code. Không
 |---|---|---|---|
 | Xác thực | GET /me | phiên đã xác thực → id và vai trò | Không tin vai trò từ client |
 | Hồ sơ | GET, PUT /health-profile | dị ứng, bệnh nền, thai kỳ, thuốc hiện dùng → bản đã lưu | Xác nhận quyền từng người và hỗ trợ chưa rõ |
-| Hội thoại | POST /triage/message | session_id, content → stage, level, questions | Dùng ca giả và kiểm tra cảnh báo trước |
 | Chi tiết đợt | GET /episodes/{eid} | mã đợt → phiên, đánh giá, diễn tiến | Xác minh chủ đợt trước khi truy vấn |
 | Duyệt ca | GET /doctor-reviews, POST /doctor-reviews/{assessment_id} | bộ lọc hoặc quyết định → trạng thái | Chỉ bác sĩ đã được phân công |
 | Quản lý link | GET /episodes/{eid}/shares | mã đợt → id, hạn, trạng thái | Không trả token thô, hỗ trợ thu hồi sau tải lại |
 
 Khi mở rộng, giữ `/triage/start` của demo ổn định hoặc tách phiên bản mới. Thêm schema Pydantic, test lỗi và kiểm tra quyền trước khi UI phụ thuộc vào route. Sinh lại OpenAPI bằng lệnh trong [hướng dẫn tích hợp](integration.md).
+
+## 5. POST /triage/message · D2-BE-001
+
+API mô phỏng trên feat/backend-data. Dùng Message và Outcome trong
+`backend/app/schemas/conversation.py`. Lượt đầu gửi `{"case":"home"}`.
+Lượt sau gửi `{"case":"home","session_id":"11111111-1111-4111-8111-111111111111","answer":"unknown"}`.
+Chỉ chọn mã mô phỏng. Máy chủ xác minh chủ phiên, giữ ca ban đầu, giới hạn theo
+protocol và ưu tiên cảnh báo trước khi hỏi. Không cho gửi nội dung tự do.
+
+Bốn ví dụ đầu ra adapter (HTTP 200 thêm assessment_id (null nếu đang hỏi), episode_id và session_id khi có phiên).
+
+Đầu ra theo [TriageTurnOutput của P1](https://github.com/nguyen3kk/medipath-ai/blob/563a987/ai/triage/schemas.py). Các ví dụ rút gọn dùng mặc định synthetic=true, clinical_use=false, otc_group_ids=[]. SBAR có thể null khi khẩn cấp.
+
+```json
+[
+  {"stage":"questioning","level":null,"questions":["Dấu hiệu B trong ca mẫu?"],"observations":{"demo_b":"unknown"},"red_flags":[],"sbar":null},
+  {"stage":"classified","level":"self_care","questions":[],"observations":{"demo_b":"absent"},"red_flags":[],"sbar":null},
+  {"stage":"emergency","level":"emergency","questions":[],"observations":{},"red_flags":["RF_CHEST_PAIN_CARDIAC"],"sbar":{"S":"alert","B":"initial","A":"emergency","R":"demo_review"}},
+  {"stage":"unavailable","level":null,"questions":[],"observations":{},"red_flags":[],"sbar":null}
+]
+```
+
+200 cho ba trạng thái đầu. 503 unavailable nếu adapter lỗi, không ghi đánh giá.
+422 sai schema, 404 phiên không thuộc tài khoản mẫu, 409 phiên đã chốt hoặc sai ca.
+Cần ai/ từ PR #8 để chạy hội thoại. Khi thiếu adapter, trả 503 unavailable cho ca thường. Ca alert vẫn trả emergency ngay cả khi thiếu adapter. Với handoff, gửi tiếp answer là present, absent hoặc unknown cho câu hỏi mẫu. Tối đa 5 lượt. Không gửi mã người dùng hay văn bản tự do. Khi 503, giữ phiên trước và không ghi nhận lượt thất bại. /triage/start vẫn chạy độc lập.
+
+## 6. Diễn tiến mô phỏng sau 48 giờ
+
+POST /triage/{eid}/reassess nhận `{"case":"home","improved":true,"expected_seq":1}`.
+Nếu bỏ improved, API giữ luồng chưa đỡ cũ. Báo đã đỡ giữ mức và SBAR gần nhất,
+riêng alert luôn ưu tiên emergency. Phản hồi thêm improved. Mỗi lần ghi tạo phiên
+và snapshot mới trong cùng đợt. Gửi expected_seq bằng seq gần nhất để từ chối
+gửi lại với 409. Nếu bỏ trường này, mỗi yêu cầu được tính là một lượt mới.
+
+GET /episodes?include_details=true thêm history (seq, assessment_id, level,
+sbar, improved null ở lượt đầu) và shares (id, expires_at, revoked_at) cho chủ
+đợt mẫu. Không trả lại token. Có thể thu hồi bằng id sau khi tải lại trang.
+Tiếp nhận và thu hồi lặp giữ mốc thời gian đầu tiên.
