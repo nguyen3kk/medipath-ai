@@ -23,14 +23,14 @@ Agent ghi theo từng vai trò sau khi kiểm tra code. Phần bên dưới do s
 
 | Phạm vi | Tổng | TODO | IN_PROGRESS | BLOCKED | REVIEW | DONE | Đã nghiệm thu |
 |---|---|---|---|---|---|---|---|
-| Toàn bộ việc đã ghi | 4 | 3 | 0 | 0 | 1 | 0 | 0% |
+| Toàn bộ việc đã ghi | 4 | 2 | 0 | 0 | 2 | 0 | 0% |
 | Ngày 1 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
-| Ngày 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
+| Ngày 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
 | Ngày 3 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
 | Ngày 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
 | AI | 0 | 0 | 0 | 0 | 0 | 0 | — |
 | FE | 0 | 0 | 0 | 0 | 0 | 0 | — |
-| BE | 4 | 3 | 0 | 0 | 1 | 0 | 0% |
+| BE | 4 | 2 | 0 | 0 | 2 | 0 | 0% |
 
 Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ đủ ba nhánh thì không dùng để báo cáo tiến độ chung.
 
@@ -44,7 +44,7 @@ Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ 
 
 | ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
 |---|---|---|---|---|---|---|
-| D2-BE-001 | BE | Phiên hội thoại mô phỏng, quyền, giới hạn và lỗi adapter | P0 | TODO | D1-BE-001 | — |
+| D2-BE-001 | BE | Phiên hội thoại mô phỏng, quyền, giới hạn và lỗi adapter | P0 | REVIEW | D1-BE-001 | uv pytest 41 đạt, tích hợp AI 96cf0f3 111 đạt, scripts.export/check 11 paths. Thiếu PR #8 thì ca thường 503, alert vẫn emergency. P2 kiểm tra với #8 và #16. |
 
 ### Ngày 3
 

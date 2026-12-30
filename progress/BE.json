@@ -32,17 +32,29 @@
   "D2-BE-001": {
     "id": "D2-BE-001",
     "role": "BE",
-    "status": "TODO",
+    "status": "REVIEW",
     "title": "Phiên hội thoại mô phỏng, quyền, giới hạn và lỗi adapter",
     "priority": "P0",
     "depends": "D1-BE-001",
-    "evidence": "",
+    "evidence": "uv pytest 41 đạt, tích hợp AI 96cf0f3 111 đạt, scripts.export/check 11 paths. Thiếu PR #8 thì ca thường 503, alert vẫn emergency. P2 kiểm tra với #8 và #16.",
     "approval": "",
     "history": [
       {
         "utc": "2026-12-30T08:25:17.467299+00:00",
         "status": "TODO",
         "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:26:14.941102+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:40:27.593182+00:00",
+        "status": "REVIEW",
+        "evidence": "uv pytest 41 đạt, tích hợp AI 96cf0f3 111 đạt, scripts.export/check 11 paths. Thiếu PR #8 thì ca thường 503, alert vẫn emergency. P2 kiểm tra với #8 và #16.",
         "approval": ""
       }
     ]

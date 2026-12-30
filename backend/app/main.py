@@ -11,6 +11,7 @@ from sqlalchemy import create_engine, select, func
 from ai.triage.demo import Scenario, decide
 from ai.triage.catalog import load, fixture_flags
 from .models.tables import bootstrap
+from .api.conversation import router
 
 engine = create_engine(os.getenv("DATABASE_URL") or "sqlite:///medipath-v2.db")
 USER = "11111111-1111-1111-1111-111111111111"
@@ -41,6 +42,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="MediPath | Local demo", lifespan=lifespan)
+app.include_router(router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"],
@@ -112,6 +114,14 @@ def record(c, eid, case, prior):
             name=code,
             presence=presence,
         )
+    return finish(c, eid, sid, aid, result, flags, prior)
+
+
+def finish(c, eid, sid, aid, result, flags, prior):
+    def save(table, **fields):
+        c.execute(t[table].insert().values(**fields))
+
+    level = result["level"]
     p = t["health_profiles"]
     profile = dict(c.execute(select(p).where(p.c.user_id == USER)).mappings().one())
     profile["user_id"] = str(profile["user_id"])
@@ -220,7 +230,10 @@ def start(body: Input):
 def reassess(eid: str, body: Input):
     with engine.begin() as c:
         owned(c, eid)
-        return record(c, eid, body.case, history(c, eid))
+        prior = history(c, eid)
+        if not prior:
+            raise HTTPException(409)
+        return record(c, eid, body.case, prior)
 
 
 @app.post("/episodes/{eid}/review")
