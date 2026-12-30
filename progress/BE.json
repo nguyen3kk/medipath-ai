@@ -122,11 +122,11 @@
   "D4-BE-002": {
     "id": "D4-BE-002",
     "role": "BE",
-    "status": "IN_PROGRESS",
+    "status": "REVIEW",
     "title": "Tích hợp ba PR và kiểm thử toàn hệ thống",
     "priority": "P0",
     "depends": "",
-    "evidence": "Ghép ddb1264, kiểm tra 19 mục gốc. Sửa mất dấu hiệu chat khi tái đánh giá. pytest 120 đạt. Đang lập báo cáo.",
+    "evidence": "docs/INTEGRATION_REPORT.md, bf343b6. 120 pytest đạt, OpenAPI 11 paths, Docker backend 25 đạt, Chrome 1280/360 đạt, 409/410 thật, 503 mô phỏng. PR #25.",
     "approval": "",
     "history": [
       {
@@ -145,6 +145,12 @@
         "utc": "2026-12-30T19:04:49.552461+00:00",
         "status": "IN_PROGRESS",
         "evidence": "Ghép ddb1264, kiểm tra 19 mục gốc. Sửa mất dấu hiệu chat khi tái đánh giá. pytest 120 đạt. Đang lập báo cáo.",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T19:06:07.369168+00:00",
+        "status": "REVIEW",
+        "evidence": "docs/INTEGRATION_REPORT.md, bf343b6. 120 pytest đạt, OpenAPI 11 paths, Docker backend 25 đạt, Chrome 1280/360 đạt, 409/410 thật, 503 mô phỏng. PR #25.",
         "approval": ""
       }
     ]
