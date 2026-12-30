@@ -379,6 +379,33 @@ class SimulatedAdapter:
         if obs.get("fever_high") == "present" and (
             obs.get("headache") == "present" or obs.get("body_ache") == "present"
         ):
+            if obs.get("petechiae") == "present":
+                sbar = build_sbar(
+                    situation="Triệu chứng sốt cao kèm đau đầu/đau mỏi và ghi nhận chấm xuất huyết; cần bác sĩ đánh giá sớm.",
+                    previous_level=state.previous_level,
+                    level="doctor",
+                    observations=obs,
+                    red_flags=[],
+                    contradictions=state.contradictions,
+                    third_party_suspected=state.third_party_suspected,
+                    reason="suspected_dengue_petechiae_present",
+                )
+                return {
+                    "stage": "classified",
+                    "level": "doctor",
+                    "questions": [],
+                    "observations": obs,
+                    "observation_details": details,
+                    "red_flags": [],
+                    "action_messages": [],
+                    "otc_group_ids": [],
+                    "sbar": sbar.model_dump(),
+                    "turn_count": next_turn_count,
+                    "max_turns": MAX_TURNS,
+                    "synthetic": True,
+                    "clinical_use": False,
+                    "reason": "suspected_dengue_petechiae_present",
+                }
             if obs.get("petechiae") == "absent":
                 sbar = build_sbar(
                     situation="Triệu chứng giao thoa sốt cao kèm đau đầu/đau mỏi; người dùng phủ định chấm xuất huyết.",
@@ -770,6 +797,58 @@ def reassess_triage(
             synthetic=True,
             clinical_use=False,
             reason="not_improved_after_simulated_48h",
+        )
+        return output, base_state
+
+    if adapter is None:
+        obs, details, new_contradictions = extract_observations(
+            cleaned_text,
+            base_state.observations,
+            base_state.observation_details,
+            source_message_id=source_message_id,
+        )
+        base_state.observations = obs
+        base_state.observation_details = details
+        base_state.contradictions = list(
+            dict.fromkeys([*base_state.contradictions, *new_contradictions])
+        )
+        base_state.third_party_suspected = (
+            base_state.third_party_suspected or detect_third_party(cleaned_text)
+        )
+        base_state.turn_count = min(base_state.turn_count + 1, MAX_TURNS)
+        if cleaned_text:
+            base_state.history.append(cleaned_text)
+        base_state.previous_level = previous_level
+
+        sbar = (
+            sbar_builder(
+                situation="Tái đánh giá mô phỏng: người dùng báo đã đỡ, giữ nguyên mức hiện tại.",
+                previous_level=previous_level,
+                level=previous_level,
+                observations=obs,
+                red_flags=[],
+                contradictions=base_state.contradictions,
+                third_party_suspected=base_state.third_party_suspected,
+                reason="improved_keep_previous_level",
+            )
+            if previous_level == "doctor"
+            else None
+        )
+        output = TriageTurnOutput(
+            stage="classified",
+            level=previous_level,
+            questions=[],
+            observations=dict(obs),
+            observation_details=dict(details),
+            red_flags=[],
+            action_messages=[],
+            otc_group_ids=[],
+            sbar=sbar,
+            turn_count=base_state.turn_count,
+            max_turns=MAX_TURNS,
+            synthetic=True,
+            clinical_use=False,
+            reason="improved_keep_previous_level",
         )
         return output, base_state
 

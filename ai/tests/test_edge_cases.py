@@ -163,3 +163,95 @@ def test_sbar_failure_never_blocks_emergency_alert():
     assert out2.level == "emergency"
     assert "RF_CHEST_PAIN_CARDIAC" in out2.red_flags
     assert out2.sbar is None
+
+
+def test_handoff_petechiae_present_classifies_doctor_immediately():
+    out1, state1 = run_triage_turn(
+        "Tôi bị sốt 39 độ 2 ngày nay, đau đầu và nhức mỏi người."
+    )
+    assert out1.stage == "questioning"
+    assert out1.level is None
+    assert out1.observations["petechiae"] == "unknown"
+
+    out2, state2 = run_triage_turn("Có chấm xuất huyết", state1)
+    assert out2.stage == "classified"
+    assert out2.level == "doctor"
+    assert out2.observations["petechiae"] == "present"
+    assert out2.questions == []
+    assert out2.sbar is not None
+    assert out2.turn_count == 2
+    assert out2.reason == "suspected_dengue_petechiae_present"
+    assert state2.previous_level == "doctor"
+
+
+def test_reassess_improved_true_keeps_previous_level_and_never_downgrades_emergency():
+    out_self, state_self = reassess_triage(
+        "Tôi đã đỡ hơn",
+        previous_level="self_care",
+        improved=True,
+    )
+    assert out_self.stage == "classified"
+    assert out_self.level == "self_care"
+    assert out_self.sbar is None
+    assert out_self.reason == "improved_keep_previous_level"
+    assert state_self.previous_level == "self_care"
+
+    out_pharm, _ = reassess_triage(
+        "Tôi đã đỡ hơn",
+        previous_level="pharmacist",
+        improved=True,
+    )
+    assert out_pharm.stage == "classified"
+    assert out_pharm.level == "pharmacist"
+    assert out_pharm.sbar is None
+
+    out_doc, _ = reassess_triage(
+        "Tôi đã đỡ hơn",
+        previous_level="doctor",
+        improved=True,
+    )
+    assert out_doc.stage == "classified"
+    assert out_doc.level == "doctor"
+    assert out_doc.sbar is not None
+    assert "doctor" in out_doc.sbar.B
+
+    out_emerg, _ = reassess_triage(
+        "Tôi đã đỡ hơn",
+        previous_level="emergency",
+        improved=True,
+    )
+    assert out_emerg.stage == "emergency"
+    assert out_emerg.level == "emergency"
+
+    out_esc, _ = reassess_triage(
+        "Tôi đã đỡ hơn nhưng giờ đau ngực kèm khó thở",
+        previous_level="self_care",
+        improved=True,
+    )
+    assert out_esc.stage == "emergency"
+    assert out_esc.level == "emergency"
+    assert "RF_CHEST_PAIN_CARDIAC" in out_esc.red_flags
+
+
+def test_p3_handoff_unknown_five_turns_contract():
+    state = SessionState()
+    out, state = run_triage_turn(
+        "Tôi bị sốt 39 độ 2 ngày nay, đau đầu và nhức mỏi người.",
+        state,
+    )
+    assert out.stage == "questioning"
+    assert out.turn_count == 1
+
+    for turn in range(2, 5):
+        out, state = run_triage_turn("Chưa rõ có chấm xuất huyết", state)
+        assert out.stage == "questioning"
+        assert out.level is None
+        assert out.turn_count == turn
+        assert out.observations["petechiae"] == "unknown"
+
+    out5, state5 = run_triage_turn("Chưa rõ có chấm xuất huyết", state)
+    assert out5.stage == "classified"
+    assert out5.level == "doctor"
+    assert out5.turn_count == 5
+    assert out5.sbar is not None
+    assert state5.previous_level == "doctor"

@@ -131,3 +131,16 @@ Schema chuẩn được định nghĩa bằng Pydantic v2 tại `ai/triage/schem
 ## 7. Điều kiện bàn giao
 
 Người 1 kiểm tra 4 ca đầu và 16 chuyển tiếp ở trên. Người 3 đối chiếu snapshot, history và mã đợt. Người 2 kiểm tra cảnh báo bằng chữ, không chỉ bằng màu. Ghi riêng phần đã chạy và phần chưa xây vào HANDOFF.md. Xem [TC01–TC06](test-cases.md).
+
+## 8. Đối chiếu kế hoạch 6 tuần (`docs/reference/`) và phạm vi Sprint 4 ngày
+
+> Lịch thực thi duy nhất của nhóm là **Sprint 4 ngày** trong `TASKS.md` (không kéo dài sprint). `docs/reference/ai-triage-spec.md` là tài liệu thiết kế gốc để đối chiếu phạm vi đã đạt và phần chủ động hoãn.
+
+| Hạng mục trong thiết kế gốc (6 tuần) | Trạng thái sau Sprint 4 ngày | Minh chứng / Lý do |
+|---|---|---|
+| Tầng 1 — Kiểm tra cờ đỏ độc lập (`red_flags.json`) | **Đã đạt (mô phỏng)** | `ai/safety/red_flags.py`, 5 luật, xử lý phủ định rõ ràng và bảo vệ 4 cụm cấp cứu chứa `"không"`; test hồi quy TC04 (`RF_CHEST_PAIN_CARDIAC`) trong `ai/tests/test_red_flags.py`. |
+| Tầng 2 — Hội thoại tối đa 5 lượt, `present`/`absent`/`unknown`, phân biệt biến thể | **Đã đạt (mô phỏng)** | `ai/triage/conversation.py` (`SimulatedAdapter`), đồng bộ hợp đồng `POST /triage/message` của P3 (`PR #16`); chốt `doctor` + SBAR ngay cả khi `petechiae=present` hoặc `absent`, giữ luồng hỏi tối đa 5 lượt khi `unknown`. |
+| Tầng 3 — Kiểm tra đầu ra có kiểu & `unavailable` không hạ mức | **Đã đạt** | `ai/triage/schemas.py` (`TriageTurnOutput`, `extra="forbid"`), guard trước/sau mô hình; thiếu dữ liệu/timeout/JSON hỏng luôn trả `unavailable` (`level: null`), cấm gán `self_care`. |
+| Tái đánh giá (`improved=false`/`true`, không hạ `emergency`) & SBAR không chặn cảnh báo | **Đã đạt** | `reassess_triage()` và `ai/triage/sbar.py`: `improved=false` nâng `doctor` + SBAR, `improved=true` giữ mức `previous_level`, `emergency` không bao giờ hạ mức; lỗi SBAR không chặn cảnh báo khẩn. |
+| Kiểm thử hồi quy & đánh giá 15–20 kịch bản (`TC01–TC06`) | **Đã đạt (18/18 mô phỏng)** | `ai/evaluation/scenarios.json`, `ai/evaluation/run_eval.py`, `ai/evaluation/results.md` (18/18 PASS mô phỏng, `0/18` LLM thật). |
+| LLM Gemini thật, bộ lọc OTC theo hồ sơ dị ứng/thai kỳ/bệnh nền sau thẩm định lâm sàng, ngữ cảnh/lỗi chính tả tự do | **Chủ động hoãn sau Sprint 4 ngày** | Tuân thủ `AGENTS.md`: dữ liệu chưa thẩm định lâm sàng, không gọi LLM thật và giữ `otc_group_ids: []` trong toàn bộ demo. |

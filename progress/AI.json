@@ -148,5 +148,35 @@
         "approval": ""
       }
     ]
+  },
+  "D4-AI-002": {
+    "id": "D4-AI-002",
+    "role": "AI",
+    "status": "REVIEW",
+    "title": "Sửa luồng petechiae=present, đồng bộ improved=true theo P3/P2 và đối chiếu kế hoạch 6 tuần trong docs/ai-triage-spec.md",
+    "priority": "P0",
+    "depends": "D4-AI-001",
+    "evidence": "ai/triage/conversation.py, ai/tests/test_edge_cases.py, docs/ai-triage-spec.md, ai/evaluation/results.{json,md}; eval 18/18 PASS (simulated, min 0.191ms, avg 0.917ms, p95 4.692ms, max 4.692ms, 0/18 real model); pytest -> 106 passed; scripts.check -> 10 paths",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T17:19:52.736670+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T17:19:52.833191+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T17:20:31.950076+00:00",
+        "status": "REVIEW",
+        "evidence": "ai/triage/conversation.py, ai/tests/test_edge_cases.py, docs/ai-triage-spec.md, ai/evaluation/results.{json,md}; eval 18/18 PASS (simulated, min 0.191ms, avg 0.917ms, p95 4.692ms, max 4.692ms, 0/18 real model); pytest -> 106 passed; scripts.check -> 10 paths",
+        "approval": ""
+      }
+    ]
   }
 }

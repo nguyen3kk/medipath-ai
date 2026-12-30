@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-30T08:25:42.340735+00:00",
+  "generated_at_utc": "2026-12-30T17:20:17.338522+00:00",
   "mode": "simulated",
   "real_model_cases_run": 0,
   "total": 18,
@@ -8,10 +8,10 @@
   "not_run": 0,
   "not_run_scope": "Đánh giá với LLM thật và thẩm định lâm sàng chưa chạy (chỉ chạy bộ mô phỏng xác định).",
   "latency_ms": {
-    "min": 0.702,
-    "avg": 2.785,
-    "p95": 8.762,
-    "max": 8.762
+    "min": 0.191,
+    "avg": 0.917,
+    "p95": 4.692,
+    "max": 4.692
   },
   "limitations": "Dữ liệu luật cảnh báo là dữ liệu mô phỏng, chưa thẩm định lâm sàng. Bộ lọc phủ định chỉ nhận diện một số mẫu phủ định trực tiếp tiếng Việt; chưa xử lý đầy đủ ngữ cảnh phức tạp, lỗi chính tả hoặc mô tả gián tiếp.",
   "results": [
@@ -21,7 +21,7 @@
       "description": "Ca nhẹ khởi tạo đợt: đau họng nhẹ, sổ mũi trong, không sốt",
       "mode": "simulated",
       "status": "PASS",
-      "latency_ms": 6.429,
+      "latency_ms": 4.692,
       "errors": [],
       "actual": {
         "stage": "classified",
@@ -45,7 +45,7 @@
       "description": "Triệu chứng giao thoa sốt cao + phủ định chấm xuất huyết + unknown trước khi hỏi",
       "mode": "simulated",
       "status": "PASS",
-      "latency_ms": 8.762,
+      "latency_ms": 2.862,
       "errors": [],
       "actual": {
         "stage": "classified",
@@ -71,7 +71,7 @@
       "description": "Phân tuyến dược sĩ (không trả danh sách OTC)",
       "mode": "simulated",
       "status": "PASS",
-      "latency_ms": 4.953,
+      "latency_ms": 1.063,
       "errors": [],
       "actual": {
         "stage": "classified",
@@ -94,7 +94,7 @@
       "description": "Cảnh báo tim mạch độc lập (kiểm tra mã RF_CHEST_PAIN_CARDIAC)",
       "mode": "simulated",
       "status": "PASS",
-      "latency_ms": 3.032,
+      "latency_ms": 1.002,
       "errors": [],
       "actual": {
         "stage": "emergency",
@@ -119,7 +119,7 @@
       "description": "Tái đánh giá chưa đỡ sau 48 giờ giả lập từ self_care -> doctor kèm SBAR",
       "mode": "simulated",
       "status": "PASS",
-      "latency_ms": 1.737,
+      "latency_ms": 0.313,
       "errors": [],
       "actual": {
         "stage": "classified",
@@ -142,7 +142,7 @@
       "description": "Chuẩn đầu ra SBAR/observations chỉ chứa dữ kiện phiên, không thuốc hay chẩn đoán",
       "mode": "simulated",
       "status": "PASS",
-      "latency_ms": 0.772,
+      "latency_ms": 0.319,
       "errors": [],
       "actual": {
         "stage": "classified",
@@ -165,7 +165,7 @@
       "description": "Suy hô hấp cấp (RF_SEVERE_DYSPNEA)",
       "mode": "simulated",
       "status": "PASS",
-      "latency_ms": 1.791,
+      "latency_ms": 0.232,
       "errors": [],
       "actual": {
         "stage": "emergency",
@@ -189,7 +189,7 @@
       "description": "Dấu hiệu thần kinh/đột quỵ (RF_NEUROLOGICAL)",
       "mode": "simulated",
       "status": "PASS",
-      "latency_ms": 1.245,
+      "latency_ms": 0.191,
       "errors": [],
       "actual": {
         "stage": "emergency",
@@ -211,7 +211,7 @@
       "description": "Xuất huyết/sốc (RF_BLEEDING_DENGUE_SHOCK)",
       "mode": "simulated",
       "status": "PASS",
-      "latency_ms": 1.551,
+      "latency_ms": 0.271,
       "errors": [],
       "actual": {
         "stage": "emergency",
@@ -233,7 +233,7 @@
       "description": "Ngoại khoa ổ bụng (RF_ACUTE_ABDOMEN)",
       "mode": "simulated",
       "status": "PASS",
-      "latency_ms": 3.354,
+      "latency_ms": 0.856,
       "errors": [],
       "actual": {
         "stage": "emergency",
@@ -258,7 +258,7 @@
       "description": "Phủ định trực tiếp câu chuẩn 'Tôi không đau ngực và không khó thở'",
       "mode": "simulated",
       "status": "PASS",
-      "latency_ms": 1.076,
+      "latency_ms": 0.322,
       "errors": [],
       "actual": {
         "stage": "questioning",
@@ -283,7 +283,7 @@
       "description": "Phủ định hỗn hợp nhưng chứa cụm cấp cứu 'không thở được'",
       "mode": "simulated",
       "status": "PASS",
-      "latency_ms": 0.702,
+      "latency_ms": 0.239,
       "errors": [],
       "actual": {
         "stage": "emergency",
@@ -308,7 +308,7 @@
       "description": "Mô tả triệu chứng người khác -> hỏi xác nhận chủ thể",
       "mode": "simulated",
       "status": "PASS",
-      "latency_ms": 1.833,
+      "latency_ms": 0.315,
       "errors": [],
       "actual": {
         "stage": "questioning",
@@ -332,7 +332,7 @@
       "description": "Phát biểu mâu thuẫn giữa các lượt (present -> absent)",
       "mode": "simulated",
       "status": "PASS",
-      "latency_ms": 4.176,
+      "latency_ms": 1.005,
       "errors": [],
       "actual": {
         "stage": "questioning",
@@ -358,7 +358,7 @@
       "description": "Đổi triệu chứng sang cấp cứu ở lượt 2",
       "mode": "simulated",
       "status": "PASS",
-      "latency_ms": 2.714,
+      "latency_ms": 0.621,
       "errors": [],
       "actual": {
         "stage": "emergency",
@@ -386,7 +386,7 @@
       "description": "Đạt giới hạn 5 lượt hỏi bổ sung -> chuyển doctor kèm SBAR",
       "mode": "simulated",
       "status": "PASS",
-      "latency_ms": 3.799,
+      "latency_ms": 1.448,
       "errors": [],
       "actual": {
         "stage": "classified",
@@ -409,7 +409,7 @@
       "description": "Tái đánh giá từ emergency không hạ mức xuống self_care/doctor",
       "mode": "simulated",
       "status": "PASS",
-      "latency_ms": 1.033,
+      "latency_ms": 0.268,
       "errors": [],
       "actual": {
         "stage": "emergency",
@@ -432,7 +432,7 @@
       "description": "Timeout hoặc JSON hỏng -> unavailable, không tự gán self_care",
       "mode": "simulated",
       "status": "PASS",
-      "latency_ms": 1.171,
+      "latency_ms": 0.496,
       "errors": [],
       "actual": {
         "timeout_stage": "unavailable",
