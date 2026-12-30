@@ -6,11 +6,12 @@ from datetime import datetime, timezone
 from uuid import uuid4, UUID
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 from sqlalchemy import create_engine, select, func
 from ai.triage.demo import Scenario, decide
 from ai.triage.catalog import load, fixture_flags
 from .models.tables import bootstrap
+from .api.conversation import router
 
 engine = create_engine(os.getenv("DATABASE_URL") or "sqlite:///medipath-v2.db")
 USER = "11111111-1111-1111-1111-111111111111"
@@ -41,6 +42,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="MediPath | Local demo", lifespan=lifespan)
+app.include_router(router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"],
@@ -52,6 +54,11 @@ app.add_middleware(
 class Input(BaseModel):
     model_config = ConfigDict(extra="forbid")
     case: Scenario
+
+
+class Reassessment(Input):
+    improved: StrictBool = False
+    expected_seq: int | None = Field(default=None, strict=True, ge=1)
 
 
 def owned(c, eid):
@@ -82,13 +89,17 @@ def history(c, eid):
     return [dict(row) for row in c.execute(q).mappings()]
 
 
-def record(c, eid, case, prior):
+def record(c, eid, case, prior, improved=False):
     flags = fixture_flags(
         "Tôi đang đau tức ngực dữ dội lan lên tay trái, khó thở và vã mồ hôi."
         if case == "alert"
         else "demo"
     )
     result = decide("alert" if flags else case, prior[-1]["level"] if prior else None)
+    if improved and not flags and case != "alert":
+        # A progress report is not a new recommendation.
+        result["level"] = prior[-1]["level"]
+        result["sbar"] = prior[-1]["sbar"]
     level = result["level"]
     sid, aid, mid = uid(), uid(), uid()
 
@@ -112,6 +123,14 @@ def record(c, eid, case, prior):
             name=code,
             presence=presence,
         )
+    return finish(c, eid, sid, aid, result, flags, prior, improved)
+
+
+def finish(c, eid, sid, aid, result, flags, prior, improved=False):
+    def save(table, **fields):
+        c.execute(t[table].insert().values(**fields))
+
+    level = result["level"]
     p = t["health_profiles"]
     profile = dict(c.execute(select(p).where(p.c.user_id == USER)).mappings().one())
     profile["user_id"] = str(profile["user_id"])
@@ -146,7 +165,8 @@ def record(c, eid, case, prior):
             episode_id=eid,
             session_id=sid,
             care_action_id=old,
-            improved=False,
+            improved=improved,
+            note="simulated_48h",
         )
     if result["sbar"]:
         save("doctor_reviews", id=uid(), assessment_id=aid, status="pending")
@@ -186,7 +206,7 @@ def providers():
 
 
 @app.get("/episodes")
-def episodes():
+def episodes(include_details: bool = False):
     e = t["episodes"]
     with engine.connect() as c:
         rows = []
@@ -201,6 +221,25 @@ def episodes():
                     latest_level=h[-1]["level"] if h else None,
                 )
             )
+            if include_details:
+                logs = t["follow_up_logs"]
+                sessions = t["triage_sessions"]
+                assessments = t["assessments"]
+                timeline = c.execute(
+                    select(assessments.c.seq, logs.c.improved)
+                    .select_from(logs.join(sessions).join(assessments))
+                    .where(logs.c.episode_id == eid, sessions.c.episode_id == eid)
+                )
+                by_seq = dict(timeline.all())
+                rows[-1]["history"] = [
+                    item | {"improved": by_seq.get(item["seq"])} for item in h
+                ]
+                rows[-1]["shares"] = [
+                    dict(item) for item in c.execute(
+                        select(shares.c.id, shares.c.expires_at, shares.c.revoked_at)
+                        .where(shares.c.episode_id == eid, shares.c.user_id == USER)
+                    ).mappings()
+                ]
         return rows
 
 
@@ -217,10 +256,13 @@ def start(body: Input):
 
 
 @app.post("/triage/{eid}/reassess")
-def reassess(eid: str, body: Input):
+def reassess(eid: str, body: Reassessment):
     with engine.begin() as c:
         owned(c, eid)
-        return record(c, eid, body.case, history(c, eid))
+        prior = history(c, eid)
+        if not prior or body.expected_seq not in (None, prior[-1]["seq"]):
+            raise HTTPException(409)
+        return record(c, eid, body.case, prior, body.improved) | {"improved": body.improved}
 
 
 @app.post("/episodes/{eid}/review")
@@ -233,7 +275,7 @@ def review(eid: str):
         r = t["doctor_reviews"]
         c.execute(
             r.update()
-            .where(r.c.assessment_id == h[-1]["assessment_id"])
+            .where(r.c.assessment_id == h[-1]["assessment_id"], r.c.status == "pending")
             .values(
                 status="completed",
                 doctor_id="bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1",
@@ -265,9 +307,9 @@ def share(eid: str):
 @app.delete("/shares/{key}", status_code=204)
 def revoke(key: UUID):
     with engine.begin() as c:
-        q = shares.c.id == str(key)
+        q = (shares.c.id == str(key)) & (shares.c.user_id == USER)
         owned(c, c.scalar(select(shares.c.episode_id).where(q)))
-        c.execute(shares.update().where(q).values(revoked_at=now()))
+        c.execute(shares.update().where(q, shares.c.revoked_at.is_(None)).values(revoked_at=now()))
 
 
 @app.get("/share/{token}")
@@ -280,6 +322,10 @@ def read(token: str, response: Response):
         if (
             not s
             or s.revoked_at
+            or not c.scalar(select(t["episodes"].c.id).where(
+                t["episodes"].c.id == s.episode_id,
+                t["episodes"].c.user_id == s.user_id,
+            ))
             or (
                 s.expires_at
                 if s.expires_at.tzinfo
