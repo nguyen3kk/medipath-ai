@@ -1,0 +1,104 @@
+{
+  "D1-AI-001": {
+    "id": "D1-AI-001",
+    "role": "AI",
+    "status": "REVIEW",
+    "title": "Rà soát catalog, tách bộ kiểm tra cờ đỏ độc lập và test hồi quy TC04/phủ định",
+    "priority": "P0",
+    "depends": "",
+    "evidence": "ai/safety/red_flags.py, ai/triage/catalog.py, ai/tests/test_red_flags.py; pytest ai/tests backend/tests scripts/test_tasks.py -> 53 passed; scripts.check -> 10 paths",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T08:21:05.533424+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:21:06.227281+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:22:08.636711+00:00",
+        "status": "REVIEW",
+        "evidence": "ai/safety/red_flags.py, ai/triage/catalog.py, ai/tests/test_red_flags.py; pytest ai/tests backend/tests scripts/test_tasks.py -> 53 passed; scripts.check -> 10 paths",
+        "approval": ""
+      }
+    ]
+  },
+  "D1-AI-002": {
+    "id": "D1-AI-002",
+    "role": "AI",
+    "status": "TODO",
+    "title": "Chốt schema JSON 4 stage, tạo mẫu JSON và cập nhật docs/ai-triage-spec.md gửi P3/P2",
+    "priority": "P0",
+    "depends": "D1-AI-001",
+    "evidence": "",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T08:21:05.672608+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      }
+    ]
+  },
+  "D2-AI-001": {
+    "id": "D2-AI-001",
+    "role": "AI",
+    "status": "TODO",
+    "title": "Xây adapter hội thoại mô phỏng, trích xuất trạng thái triệu chứng và guard trước/sau mô hình",
+    "priority": "P0",
+    "depends": "D1-AI-002",
+    "evidence": "",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T08:21:05.808804+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      }
+    ]
+  },
+  "D3-AI-001": {
+    "id": "D3-AI-001",
+    "role": "AI",
+    "status": "TODO",
+    "title": "Hoàn thiện sinh SBAR từ dữ kiện phiên, kiểm thử 16 chuyển tiếp và ca biên",
+    "priority": "P0",
+    "depends": "D2-AI-001",
+    "evidence": "",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T08:21:05.945303+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      }
+    ]
+  },
+  "D4-AI-001": {
+    "id": "D4-AI-001",
+    "role": "AI",
+    "status": "TODO",
+    "title": "Chạy bộ đánh giá 18 kịch bản (gồm TC01-TC06 phạm vi AI) và xuất báo cáo ai/evaluation/",
+    "priority": "P0",
+    "depends": "D3-AI-001",
+    "evidence": "",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T08:21:06.098568+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      }
+    ]
+  }
+}

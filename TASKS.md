@@ -18,3 +18,43 @@ Ngày là mốc của sprint, không tự đổi ngày theo thời gian máy. Xe
 ## 2. Việc kỹ thuật trong repo
 
 Agent ghi theo từng vai trò sau khi kiểm tra code. Phần bên dưới do scripts/tasks.py tổng hợp.
+
+### Tổng hợp trên nhánh hiện tại
+
+| Phạm vi | Tổng | TODO | IN_PROGRESS | BLOCKED | REVIEW | DONE | Đã nghiệm thu |
+|---|---|---|---|---|---|---|---|
+| Toàn bộ việc đã ghi | 5 | 4 | 0 | 0 | 1 | 0 | 0% |
+| Ngày 1 | 2 | 1 | 0 | 0 | 1 | 0 | 0% |
+| Ngày 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
+| Ngày 3 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
+| Ngày 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
+| AI | 5 | 4 | 0 | 0 | 1 | 0 | 0% |
+| FE | 0 | 0 | 0 | 0 | 0 | 0 | — |
+| BE | 0 | 0 | 0 | 0 | 0 | 0 | — |
+
+Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ đủ ba nhánh thì không dùng để báo cáo tiến độ chung.
+
+### Ngày 1
+
+| ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
+|---|---|---|---|---|---|---|
+| D1-AI-001 | AI | Rà soát catalog, tách bộ kiểm tra cờ đỏ độc lập và test hồi quy TC04/phủ định | P0 | REVIEW | — | ai/safety/red_flags.py, ai/triage/catalog.py, ai/tests/test_red_flags.py; pytest ai/tests backend/tests scripts/test_tasks.py -> 53 passed; scripts.check -> 10 paths |
+| D1-AI-002 | AI | Chốt schema JSON 4 stage, tạo mẫu JSON và cập nhật docs/ai-triage-spec.md gửi P3/P2 | P0 | TODO | D1-AI-001 | — |
+
+### Ngày 2
+
+| ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
+|---|---|---|---|---|---|---|
+| D2-AI-001 | AI | Xây adapter hội thoại mô phỏng, trích xuất trạng thái triệu chứng và guard trước/sau mô hình | P0 | TODO | D1-AI-002 | — |
+
+### Ngày 3
+
+| ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
+|---|---|---|---|---|---|---|
+| D3-AI-001 | AI | Hoàn thiện sinh SBAR từ dữ kiện phiên, kiểm thử 16 chuyển tiếp và ca biên | P0 | TODO | D2-AI-001 | — |
+
+### Ngày 4
+
+| ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
+|---|---|---|---|---|---|---|
+| D4-AI-001 | AI | Chạy bộ đánh giá 18 kịch bản (gồm TC01-TC06 phạm vi AI) và xuất báo cáo ai/evaluation/ | P0 | TODO | D3-AI-001 | — |

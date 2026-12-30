@@ -9,3 +9,5 @@
 ## Nhật ký theo vai trò
 
 Nối thêm thời gian, ngày sprint, vai trò, nhánh, ID, file đã sửa, lệnh và kết quả, phụ thuộc, giới hạn và việc tiếp theo. Không ghi khóa hoặc token.
+
+- 2026-12-30 | Ngày 1 | P1 · AI | feat/ai-agent | D1-AI-001 | ai/safety/__init__.py, ai/safety/red_flags.py, ai/triage/catalog.py, ai/tests/test_red_flags.py, progress/AI.json, TASKS.md, HANDOFF.md | Baseline 33 passed (10 paths); sau sửa: `py -3.12 -m uv run --project backend --frozen python -m pytest -q ai/tests backend/tests scripts/test_tasks.py` -> 53 passed, 1 warning; `scripts.check` -> 10 paths. | Đã tách bộ kiểm tra cờ đỏ độc lập khỏi LLM, bảo vệ 4 cụm cấp cứu chứa "không", xử lý phủ định rõ ràng và nối tiếp bằng hay/hoặc (không nuốt "không sốt và đau ngực kèm khó thở"). | Giới hạn: dữ liệu chưa thẩm định lâm sàng, chưa xử lý lỗi chính tả/ngữ cảnh phức tạp. | Tiếp theo: D1-AI-002 chốt schema JSON 4 stage gửi P3/P2.
