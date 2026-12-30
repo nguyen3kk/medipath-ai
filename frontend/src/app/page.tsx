@@ -18,6 +18,7 @@ import {
 import {
   createEpisodeShare,
   fetchBackendCapabilities,
+  fetchEpisodes,
   fetchKnowledgeSummary,
   fetchProviders,
   formatApiError,
@@ -33,6 +34,8 @@ import {
   type BackendCapabilities,
   CARE_LEVEL_LABELS,
   DEFAULT_OFFLINE_CAPABILITIES,
+  type EpisodeShareMeta,
+  type EpisodeSummary,
   type KnowledgeSummaryResponse,
   type ProviderItem,
   SCENARIO_LABELS,
@@ -54,6 +57,9 @@ export default function Page() {
     useState<KnowledgeSummaryResponse | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
   const [sessions, setSessions] = useState<TriageResponse[]>([]);
+  const [persistedShares, setPersistedShares] = useState<EpisodeShareMeta[]>(
+    [],
+  );
   const [link, setLink] = useState<ShareLinkCreated | null>(null);
   const [revokedPath, setRevokedPath] = useState<string | null>(null);
   const [reviewState, setReviewState] = useState<"idle" | "done" | "conflict">(
@@ -144,11 +150,58 @@ export default function Page() {
     return () => controller.abort();
   }, [result?.episode_id, result?.seq, result?.level, loadProviders]);
 
+  const syncEpisodeSharesFromServer = useCallback(
+    async (episodeId: string) => {
+      if (!capabilities.hasEpisodeDetails) return;
+      try {
+        const rows = await fetchEpisodes({ includeDetails: true });
+        const found = rows.find((r) => r.episode_id === episodeId);
+        if (found) {
+          setPersistedShares(found.shares ?? []);
+        }
+      } catch {
+        // Không chặn thao tác chính
+      }
+    },
+    [capabilities.hasEpisodeDetails],
+  );
+
   function refreshHistoryAndJump() {
     setHistoryRefreshTrigger((n) => n + 1);
     document
       .getElementById("episode-history")
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function loadEpisodeFromHistory(ep: EpisodeSummary) {
+    if (!ep.history?.length) return;
+    setChatEmergency(null);
+    setLink(null);
+    setRevokedPath(null);
+    setReviewState("idle");
+    setErrorMessage("");
+    setErrorKind(null);
+    setSessions(
+      ep.history.map((h) => ({
+        episode_id: ep.episode_id,
+        assessment_id: h.assessment_id,
+        seq: h.seq,
+        level: h.level,
+        observations: {},
+        sbar: h.sbar,
+        improved: h.improved ?? null,
+        source: "api",
+      })),
+    );
+    setPersistedShares(ep.shares ?? []);
+    const last = ep.history[ep.history.length - 1];
+    if (last.level === "emergency") {
+      setEmergencyTrigger(`hist-${ep.episode_id}-${last.seq}-${Date.now()}`);
+    }
+    setNotice(
+      `Đã khôi phục đợt ${ep.episode_id.slice(0, 8)} (${ep.history.length} phiên) từ GET /episodes?include_details=true.`,
+    );
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function handleStart(scenario: Scenario) {
@@ -159,6 +212,7 @@ export default function Page() {
     setErrorMessage("");
     setErrorKind(null);
     setChatEmergency(null);
+    setPersistedShares([]);
     setRevokedPath(null);
     setReviewState("idle");
     try {
@@ -186,7 +240,7 @@ export default function Page() {
     }
   }
 
-  async function handleReassess(scenario: Scenario) {
+  async function handleReassess(scenario: Scenario, improved: boolean) {
     if (!id || !result || inFlightRef.current) return;
     inFlightRef.current = true;
     setBusy(true);
@@ -194,7 +248,11 @@ export default function Page() {
     setErrorMessage("");
     setErrorKind(null);
     try {
-      const data = await reassessTriage(id, scenario);
+      const data = await reassessTriage(id, scenario, {
+        enhanced: capabilities.hasEnhancedReassess,
+        improved,
+        expectedSeq: result.seq,
+      });
       setApiStatus("online");
       if (data.episode_id !== id || data.seq <= result.seq) {
         throw new ApiClientError(
@@ -203,19 +261,31 @@ export default function Page() {
           "Phản hồi tái đánh giá không khớp mã đợt hoặc số phiên seq chưa tăng. Hãy tải lại lịch sử đợt để kiểm tra.",
         );
       }
-      setSessions((prev) => [...prev, data]);
+      setSessions((prev) => [
+        ...prev,
+        {
+          ...data,
+          improved: capabilities.hasEnhancedReassess ? improved : false,
+        },
+      ]);
       setReviewState("idle");
       setHistoryRevision(`${data.episode_id}:${data.seq}`);
       if (data.level === "emergency") {
         setEmergencyTrigger(`api-${data.episode_id}-${data.seq}-${Date.now()}`);
       }
       setNotice(
-        `Đã tái đánh giá “Chưa đỡ” trong cùng đợt ${data.episode_id.slice(0, 8)} → phiên ${data.seq} (${CARE_LEVEL_LABELS[data.level]}).`,
+        improved
+          ? `Đã ghi nhận “Đã đỡ” trong cùng đợt ${data.episode_id.slice(0, 8)} → phiên ${data.seq} (giữ mức ${CARE_LEVEL_LABELS[data.level]}).`
+          : `Đã tái đánh giá “Chưa đỡ” trong cùng đợt ${data.episode_id.slice(0, 8)} → phiên ${data.seq} (${CARE_LEVEL_LABELS[data.level]}).`,
       );
     } catch (err) {
       if (err instanceof ApiClientError) {
         setErrorKind(err.kind);
         if (err.kind === "network") setApiStatus("offline");
+        if (err.status === 409) {
+          setHistoryRefreshTrigger((n) => n + 1);
+          void syncEpisodeSharesFromServer(id);
+        }
       }
       setErrorMessage(formatApiError(err));
     } finally {
@@ -260,6 +330,8 @@ export default function Page() {
       setLink(data);
       setRevokedPath(null);
       setNotice("Đã tạo liên kết chia sẻ 24 giờ (token đã được che trên giao diện).");
+      setHistoryRefreshTrigger((n) => n + 1);
+      void syncEpisodeSharesFromServer(id);
     } catch (err) {
       setErrorMessage(formatApiError(err));
     } finally {
@@ -268,18 +340,27 @@ export default function Page() {
     }
   }
 
-  async function handleRevokeShare() {
-    if (!link || inFlightRef.current) return;
-    const oldPath = link.path;
+  async function handleRevokeShare(shareId: string, oldPath?: string) {
+    if (inFlightRef.current) return;
     inFlightRef.current = true;
     setBusy(true);
     setNotice("");
     setErrorMessage("");
     setErrorKind(null);
     try {
-      await revokeEpisodeShare(link.id);
-      setLink(null);
-      setRevokedPath(oldPath);
+      await revokeEpisodeShare(shareId);
+      if (link?.id === shareId) {
+        setLink(null);
+        if (oldPath) setRevokedPath(oldPath);
+      }
+      setPersistedShares((prev) =>
+        prev.map((s) =>
+          s.id === shareId
+            ? { ...s, revoked_at: new Date().toISOString() }
+            : s,
+        ),
+      );
+      setHistoryRefreshTrigger((n) => n + 1);
       setNotice(
         "Đã thu hồi liên kết chia sẻ. Bạn có thể bấm kiểm tra lại để xác minh HTTP 410 hoặc mở đợt mới.",
       );
@@ -303,7 +384,9 @@ export default function Page() {
         ? {
             redFlags: chatEmergency.redFlags,
             messages: chatEmergency.messages,
-            sourceLabel: "Hội thoại Fixture mô phỏng",
+            sourceLabel: capabilities.hasConversationApi
+              ? "API POST /triage/message • Dữ liệu giả lập"
+              : "Hội thoại Fixture mô phỏng",
             trigger: chatEmergency.trigger,
           }
         : null;
@@ -336,7 +419,7 @@ export default function Page() {
 
         <section
           aria-labelledby="quick-scenarios-heading"
-          className="mt-6 rounded-2xl border border-teal-200 bg-white p-5 shadow-sm sm:p-6"
+          className="no-print mt-6 rounded-2xl border border-teal-200 bg-white p-5 shadow-sm sm:p-6"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2
@@ -389,7 +472,9 @@ export default function Page() {
                 onRetry={() => probeHealth()}
                 retryLabel="Kiểm tra lại /health"
                 extraAction={
-                  errorKind === "network" || errorKind === "not_found" ? (
+                  errorKind === "network" ||
+                  errorKind === "not_found" ||
+                  errorKind === "conflict" ? (
                     <button
                       type="button"
                       onClick={refreshHistoryAndJump}
@@ -404,13 +489,17 @@ export default function Page() {
           )}
 
           {result ? (
-            <div className={busy || errorMessage ? "mt-4 space-y-4" : "space-y-4"}>
+            <div
+              className={busy || errorMessage ? "mt-4 space-y-4" : "space-y-4"}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <small className="font-mono text-xs font-semibold text-slate-600">
                   ĐỢT {id?.slice(0, 8)} · PHIÊN {result.seq}
                 </small>
                 <span className="text-xs text-slate-500">
-                  Trình tự phiên lưu cục bộ từ API thực
+                  {capabilities.hasEpisodeDetails
+                    ? "Đã bật khôi phục chi tiết đợt sau tải lại"
+                    : "Trình tự phiên lưu cục bộ từ API thực"}
                 </span>
               </div>
 
@@ -426,8 +515,10 @@ export default function Page() {
                 sessions={sessions}
                 busy={busy}
                 reviewState={reviewState}
-                onReassessHome={() => handleReassess("home")}
-                onReassessAlert={() => handleReassess("alert")}
+                hasEnhancedReassess={capabilities.hasEnhancedReassess}
+                onReassessHome={() => handleReassess("home", false)}
+                onReassessImproved={() => handleReassess("home", true)}
+                onReassessAlert={() => handleReassess("alert", false)}
                 onSimulateReview={handleReview}
               />
 
@@ -435,9 +526,13 @@ export default function Page() {
                 episodeId={result.episode_id}
                 link={link}
                 revokedPath={revokedPath}
+                persistedShares={persistedShares}
                 busy={busy}
                 onCreateShare={handleCreateShare}
-                onRevokeShare={handleRevokeShare}
+                onRevokeShare={() =>
+                  link && handleRevokeShare(link.id, link.path)
+                }
+                onRevokePersistedShare={(sid) => handleRevokeShare(sid)}
               />
             </div>
           ) : !busy && !errorMessage ? (
@@ -454,45 +549,53 @@ export default function Page() {
           )}
         </section>
 
-        <ChatFrame
-          apiOnline={apiStatus === "online"}
-          hasConversationApi={capabilities.hasConversationApi}
-          busy={busy}
-          onSyncToApi={(scenario) => handleStart(scenario)}
-          onApiEpisodeCreated={(episode) => {
-            setSessions([episode]);
-            setReviewState("idle");
-            setLink(null);
-            setRevokedPath(null);
-            setErrorMessage("");
-            setErrorKind(null);
-            setHistoryRevision(`${episode.episode_id}:${episode.seq}`);
-            if (episode.level === "emergency") {
-              setEmergencyTrigger(
-                `api-chat-${episode.episode_id}-${episode.seq}-${Date.now()}`,
-              );
-            }
-            setNotice(
-              `Đã lưu đợt ${episode.episode_id.slice(0, 8)} từ POST /triage/message.`,
-            );
-          }}
-          onEmergencyChange={(payload) => setChatEmergency(payload)}
-          onUnavailableChange={(active) => {
-            if (active) {
-              // Yêu cầu an toàn: khi unavailable, xóa kết quả cũ
-              setSessions([]);
+        <div className="no-print">
+          <ChatFrame
+            apiOnline={apiStatus === "online"}
+            hasConversationApi={capabilities.hasConversationApi}
+            busy={busy}
+            onSyncToApi={(scenario) => handleStart(scenario)}
+            onApiEpisodeCreated={(episode) => {
+              setSessions([episode]);
+              setPersistedShares([]);
+              setReviewState("idle");
+              setLink(null);
+              setRevokedPath(null);
               setErrorMessage("");
               setErrorKind(null);
-              setNotice("");
-            }
-          }}
-        />
+              setHistoryRevision(`${episode.episode_id}:${episode.seq}`);
+              if (episode.level === "emergency") {
+                setEmergencyTrigger(
+                  `api-chat-${episode.episode_id}-${episode.seq}-${Date.now()}`,
+                );
+              }
+              setNotice(
+                `Đã lưu đợt ${episode.episode_id.slice(0, 8)} từ POST /triage/message.`,
+              );
+            }}
+            onEmergencyChange={(payload) => setChatEmergency(payload)}
+            onUnavailableChange={(active) => {
+              if (active) {
+                // Yêu cầu an toàn: khi unavailable, xóa kết quả cũ
+                setSessions([]);
+                setPersistedShares([]);
+                setErrorMessage("");
+                setErrorKind(null);
+                setNotice("");
+              }
+            }}
+          />
+        </div>
 
         <History
           labels={CARE_LEVEL_LABELS}
           revision={historyRevision}
           activeEpisodeId={id ?? null}
           refreshTrigger={historyRefreshTrigger}
+          includeDetails={capabilities.hasEpisodeDetails}
+          onSelectEpisode={
+            capabilities.hasEpisodeDetails ? loadEpisodeFromHistory : undefined
+          }
         />
       </main>
     </div>

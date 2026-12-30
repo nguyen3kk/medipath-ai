@@ -17,12 +17,16 @@ export default function History({
   revision,
   activeEpisodeId,
   refreshTrigger = 0,
+  includeDetails = false,
+  onSelectEpisode,
 }: {
   api?: string;
   labels: Record<string, string>;
   revision: string;
   activeEpisodeId?: string | null;
   refreshTrigger?: number;
+  includeDetails?: boolean;
+  onSelectEpisode?: (episode: EpisodeSummary) => void;
 }) {
   const [rows, setRows] = useState<EpisodeSummary[]>([]);
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
@@ -33,7 +37,7 @@ export default function History({
     const controller = new AbortController();
     setStatus("loading");
     setErrMsg("");
-    fetchEpisodes(controller.signal)
+    fetchEpisodes({ includeDetails, signal: controller.signal })
       .then((data) => {
         if (!controller.signal.aborted) {
           setRows(data);
@@ -47,32 +51,45 @@ export default function History({
         }
       });
     return () => controller.abort();
-  }, [tick, revision, refreshTrigger]);
+  }, [tick, revision, refreshTrigger, includeDetails]);
 
   return (
     <section
       id="episode-history"
       aria-labelledby="history-heading"
-      className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+      className="no-print mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
     >
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="history-heading" className="text-lg font-bold text-teal-950">
-            Lịch sử đợt mô phỏng (GET /episodes)
+            Lịch sử đợt mô phỏng (
+            {includeDetails
+              ? "GET /episodes?include_details=true"
+              : "GET /episodes"}
+            )
           </h2>
           <p className="mt-0.5 text-xs text-slate-600">
             Chỉ hiển thị đúng dữ liệu từ API (mã đợt rút gọn, số phiên, mức
-            cuối). Thứ tự theo UUID, không phải thời gian gần nhất.
+            cuối{includeDetails ? ", số link chia sẻ đang mở" : ""}). Thứ tự theo
+            UUID, không phải thời gian gần nhất.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setTick((t) => t + 1)}
-          disabled={status === "loading"}
-          className="rounded-xl border border-teal-300 bg-white px-3.5 py-2 text-xs font-semibold text-teal-950 hover:bg-teal-50 sm:text-sm"
-        >
-          Tải lại
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <a
+            href="/records"
+            className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+          >
+            Quản lý hồ sơ đợt →
+          </a>
+          <button
+            type="button"
+            onClick={() => setTick((t) => t + 1)}
+            disabled={status === "loading"}
+            className="rounded-xl border border-teal-300 bg-white px-3.5 py-2 text-xs font-semibold text-teal-950 hover:bg-teal-50 sm:text-sm"
+          >
+            Tải lại
+          </button>
+        </div>
       </header>
 
       <div aria-live="polite" className="mt-4">
@@ -101,6 +118,8 @@ export default function History({
               const pill = r.latest_level
                 ? LEVEL_PILL[r.latest_level]
                 : "border-slate-300 bg-slate-100 text-slate-700";
+              const openShares =
+                r.shares?.filter((s) => !s.revoked_at).length ?? 0;
               return (
                 <li
                   key={r.episode_id}
@@ -120,14 +139,36 @@ export default function History({
                     <span className="text-xs text-slate-600">
                       {r.session_count} phiên
                     </span>
+                    {openShares > 0 && (
+                      <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
+                        {openShares} link mở
+                      </span>
+                    )}
                   </div>
-                  <span
-                    className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${pill}`}
-                  >
-                    {r.latest_level
-                      ? labels[r.latest_level] ?? r.latest_level
-                      : "Chưa có đánh giá"}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${pill}`}
+                    >
+                      {r.latest_level
+                        ? labels[r.latest_level] ?? r.latest_level
+                        : "Chưa có đánh giá"}
+                    </span>
+                    {includeDetails && onSelectEpisode && r.history?.length ? (
+                      <button
+                        type="button"
+                        onClick={() => onSelectEpisode(r)}
+                        className="rounded-lg border border-teal-300 bg-white px-2.5 py-1 text-xs font-semibold text-teal-950 hover:bg-teal-50"
+                      >
+                        Xem trên trang
+                      </button>
+                    ) : null}
+                    <a
+                      href={`/episodes/${r.episode_id}`}
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                    >
+                      Chi tiết
+                    </a>
+                  </div>
                 </li>
               );
             })}

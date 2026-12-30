@@ -182,17 +182,29 @@
   "D3-FE-002": {
     "id": "D3-FE-002",
     "role": "FE",
-    "status": "TODO",
+    "status": "REVIEW",
     "title": "Mở tái đánh giá Đã đỡ/Chưa đỡ có expected_seq, khôi phục chi tiết đợt & link sau tải lại và hoàn thiện /episodes/[id], /records, /profile, /doctor",
     "priority": "P0",
     "depends": "D3-FE-001,D2-FE-002",
-    "evidence": "",
+    "evidence": "frontend/src/components/EpisodeTimeline.tsx, SharePanel.tsx, History.tsx, app/page.tsx, globals.css, share/[token], episodes/[id], records, profile, doctor; pnpm --dir frontend build exit 0",
     "approval": "",
     "history": [
       {
         "utc": "2026-12-30T10:08:45.715760+00:00",
         "status": "TODO",
         "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T10:11:07.666871+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T10:12:35.605232+00:00",
+        "status": "REVIEW",
+        "evidence": "frontend/src/components/EpisodeTimeline.tsx, SharePanel.tsx, History.tsx, app/page.tsx, globals.css, share/[token], episodes/[id], records, profile, doctor; pnpm --dir frontend build exit 0",
         "approval": ""
       }
     ]

@@ -10,6 +10,7 @@ import {
 import {
   ApiClientError,
   CARE_LEVEL_LABELS,
+  type EpisodeShareMeta,
   type ShareLinkCreated,
   type SharedRecordResponse,
 } from "../types/triage";
@@ -20,16 +21,20 @@ export default function SharePanel({
   episodeId,
   link,
   revokedPath,
+  persistedShares = [],
   busy,
   onCreateShare,
   onRevokeShare,
+  onRevokePersistedShare,
 }: {
   episodeId: string;
   link: ShareLinkCreated | null;
   revokedPath: string | null;
+  persistedShares?: EpisodeShareMeta[];
   busy: boolean;
   onCreateShare: () => void;
   onRevokeShare: () => void;
+  onRevokePersistedShare?: (shareId: string) => void;
 }) {
   const [previewState, setPreviewState] = useState<
     "idle" | "loading" | "ok" | "gone" | "error"
@@ -64,8 +69,13 @@ export default function SharePanel({
     }
   }
 
+  const activePersisted = persistedShares.filter(
+    (s) => !s.revoked_at && (!link || s.id !== link.id),
+  );
+  const revokedPersisted = persistedShares.filter((s) => Boolean(s.revoked_at));
+
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4">
+    <div className="no-print rounded-xl border border-slate-200 bg-slate-50/80 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-bold text-teal-950">
@@ -77,11 +87,9 @@ export default function SharePanel({
               {episodeId.slice(0, 8)}
             </code>
             , phản ánh cả các phiên được thêm sau khi tạo.{" "}
-            <strong>
-              Tải lại trang sẽ mất mã thu hồi (<code>link.id</code>) trong bộ
-              nhớ
-            </strong>{" "}
-            — hãy thu hồi trước khi rời trang khi demo.
+            {persistedShares.length > 0
+              ? "Backend hỗ trợ trả danh sách id/hạn (không trả token thô) nên có thể thu hồi sau khi tải lại trang."
+              : "Tải lại trang trên bản API cũ sẽ mất mã thu hồi trong bộ nhớ — hãy thu hồi trước khi rời trang khi demo."}
           </p>
         </div>
         <SimulationBadge mode="api" label="API /shares & /share/{token}" />
@@ -156,11 +164,62 @@ export default function SharePanel({
         )}
       </div>
 
+      {/* Danh sách link khôi phục từ GET /episodes?include_details=true (không có token thô) */}
+      {(activePersisted.length > 0 || revokedPersisted.length > 0) && (
+        <div className="mt-3.5 rounded-xl border border-slate-200 bg-white p-3">
+          <p className="text-xs font-bold text-slate-800">
+            Liên kết đã lưu trên máy chủ (không hiển thị token thô)
+          </p>
+          <ul className="mt-2 space-y-2 text-xs">
+            {activePersisted.map((s) => (
+              <li
+                key={s.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-teal-200 bg-teal-50/50 px-3 py-2"
+              >
+                <div className="min-w-0">
+                  <code className="font-mono font-semibold text-slate-900">
+                    ID: {s.id.slice(0, 8)}
+                  </code>
+                  <span className="ml-2 text-emerald-800 font-semibold">
+                    Đang hiệu lực
+                  </span>
+                  <span className="ml-2 text-slate-600">
+                    Hết hạn: {s.expires_at.slice(0, 19).replace("T", " ")} UTC
+                  </span>
+                </div>
+                {onRevokePersistedShare && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onRevokePersistedShare(s.id)}
+                    className="rounded-lg border border-red-300 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-900 hover:bg-red-100"
+                  >
+                    Thu hồi (DELETE /shares/{s.id.slice(0, 8)})
+                  </button>
+                )}
+              </li>
+            ))}
+            {revokedPersisted.map((s) => (
+              <li
+                key={s.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-slate-600"
+              >
+                <code className="font-mono">ID: {s.id.slice(0, 8)}</code>
+                <span>
+                  Đã thu hồi:{" "}
+                  {s.revoked_at?.slice(0, 19).replace("T", " ")} UTC
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <p className="mt-2 text-[11px] text-slate-500">
         Ghi chú: Giao diện che token trên màn hình và{" "}
         <strong>không prefetch</strong> để tránh cộng thêm lượt xem (
-        <code>view_count</code>). Chưa bật mã QR hay xuất PDF (chờ API/ưu tiên
-        P1/P2 sau).
+        <code>view_count</code>). In tóm tắt dùng chế độ in trình duyệt (chưa
+        có mã QR riêng).
       </p>
 
       {previewState === "loading" && (

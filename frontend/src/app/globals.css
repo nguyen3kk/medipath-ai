@@ -28,3 +28,14 @@ button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+@media print {
+  body {
+    background: #ffffff;
+    color: #000000;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}

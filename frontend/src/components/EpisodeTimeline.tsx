@@ -56,14 +56,20 @@ export default function EpisodeTimeline({
   sessions,
   busy,
   reviewState,
+  hasEnhancedReassess = false,
+  showDetailLink = true,
   onReassessHome,
+  onReassessImproved,
   onReassessAlert,
   onSimulateReview,
 }: {
   sessions: TriageResponse[];
   busy: boolean;
   reviewState: "idle" | "done" | "conflict";
+  hasEnhancedReassess?: boolean;
+  showDetailLink?: boolean;
   onReassessHome: () => void;
+  onReassessImproved?: () => void;
   onReassessAlert: () => void;
   onSimulateReview: () => void;
 }) {
@@ -86,26 +92,54 @@ export default function EpisodeTimeline({
               <code className="rounded bg-white px-1.5 py-0.5 font-mono text-slate-900">
                 {episodeId.slice(0, 8)}
               </code>{" "}
-              · Đã ghi nhận {sorted.length} phiên trong trình duyệt hiện tại
-              (chưa có API <code>GET /episodes/&#123;eid&#125;</code>).
+              · {sorted.length} phiên ·{" "}
+              {hasEnhancedReassess
+                ? "có expected_seq chặn gửi lặp (HTTP 409)."
+                : "chưa có API chi tiết đợt / expected_seq trên backend này."}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            {sorted.map((s, idx) => (
-              <span key={`${s.episode_id}-${s.seq}`} className="inline-flex items-center gap-1.5">
-                {idx > 0 && (
-                  <span aria-hidden="true" className="font-bold text-slate-400">
-                    →
-                  </span>
-                )}
-                <span
-                  className={`rounded-full border px-2.5 py-0.5 font-semibold ${LEVEL_BADGE[s.level]}`}
-                >
-                  P{s.seq}: {CARE_LEVEL_LABELS[s.level]}
-                </span>
-              </span>
-            ))}
+          <div className="no-print flex flex-wrap items-center gap-2">
+            {showDetailLink && (
+              <a
+                href={`/episodes/${episodeId}`}
+                className="rounded-lg border border-teal-300 bg-white px-3 py-1 text-xs font-semibold text-teal-950 hover:bg-teal-50"
+              >
+                Mở trang chi tiết đợt →
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+            >
+              In tóm tắt
+            </button>
           </div>
+        </div>
+
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">
+          {sorted.map((s, idx) => (
+            <span
+              key={`${s.episode_id}-${s.seq}`}
+              className="inline-flex items-center gap-1.5"
+            >
+              {idx > 0 && (
+                <span aria-hidden="true" className="font-bold text-slate-400">
+                  →
+                </span>
+              )}
+              <span
+                className={`rounded-full border px-2.5 py-0.5 font-semibold ${LEVEL_BADGE[s.level]}`}
+              >
+                P{s.seq}: {CARE_LEVEL_LABELS[s.level]}
+                {s.seq > 1 && s.improved === true
+                  ? " (Đã đỡ)"
+                  : s.seq > 1 && s.improved === false
+                    ? " (Chưa đỡ)"
+                    : ""}
+              </span>
+            </span>
+          ))}
         </div>
 
         <ol className="mt-4 space-y-3">
@@ -126,6 +160,16 @@ export default function EpisodeTimeline({
                     >
                       {CARE_LEVEL_LABELS[s.level]} ({s.level})
                     </span>
+                    {s.seq > 1 && s.improved === true && (
+                      <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-900">
+                        ✓ Đã đỡ (giữ mức theo dõi)
+                      </span>
+                    )}
+                    {s.seq > 1 && s.improved === false && (
+                      <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-900">
+                        Chưa đỡ (tái đánh giá)
+                      </span>
+                    )}
                     {prev && prev.level !== s.level && (
                       <span className="text-xs font-semibold text-slate-700">
                         Chuyển mức: {CARE_LEVEL_LABELS[prev.level]} →{" "}
@@ -156,9 +200,11 @@ export default function EpisodeTimeline({
                   </div>
                 )}
 
-                <div className="mt-3">
-                  <Observations values={s.observations} />
-                </div>
+                {Object.keys(s.observations ?? {}).length > 0 && (
+                  <div className="mt-3">
+                    <Observations values={s.observations} />
+                  </div>
+                )}
 
                 {s.sbar && <SbarCard sbar={s.sbar} />}
               </li>
@@ -168,7 +214,7 @@ export default function EpisodeTimeline({
       </div>
 
       {/* Thanh hành động tái đánh giá & tiếp nhận giả lập */}
-      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+      <div className="no-print space-y-3 rounded-xl border border-slate-200 bg-white p-4">
         <div className="flex flex-wrap gap-2.5">
           {latest.level !== "emergency" && (
             <>
@@ -191,15 +237,28 @@ export default function EpisodeTimeline({
             </>
           )}
 
-          <button
-            type="button"
-            disabled
-            aria-disabled="true"
-            title="Chưa hỗ trợ: endpoint /reassess hiện luôn ghi improved=false"
-            className="rounded-xl border border-slate-300 bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-500 disabled:cursor-not-allowed"
-          >
-            Đã đỡ (chưa mở API)
-          </button>
+          {hasEnhancedReassess && onReassessImproved ? (
+            latest.level !== "emergency" && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={onReassessImproved}
+                className="rounded-xl border border-emerald-400 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-900 hover:bg-emerald-100"
+              >
+                ✓ Đã đỡ · Ghi nhận thuyên giảm
+              </button>
+            )
+          ) : (
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              title="Chưa hỗ trợ: endpoint /reassess hiện luôn ghi improved=false"
+              className="rounded-xl border border-slate-300 bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-500 disabled:cursor-not-allowed"
+            >
+              Đã đỡ (chưa mở API)
+            </button>
+          )}
 
           {latest.sbar && reviewState !== "conflict" && (
             <button
@@ -216,11 +275,21 @@ export default function EpisodeTimeline({
         </div>
 
         <p className="text-xs leading-relaxed text-slate-600">
-          Lưu ý hợp đồng: Nút <strong>“Đã đỡ”</strong> bị khóa vì{" "}
-          <code>POST /triage/&#123;eid&#125;/reassess</code> hiện luôn ghi{" "}
-          <code>improved = false</code>. Nút{" "}
-          <strong>“Mô phỏng bác sĩ tiếp nhận”</strong> chỉ ghi nhận giả lập ở
-          bản demo, không cấp quyền bác sĩ thật và không tự tạo ngày khám.
+          {hasEnhancedReassess ? (
+            <>
+              Backend hỗ trợ <code>improved=true</code> (giữ nguyên mức cũ,
+              không hạ <code>emergency</code>) và <code>expected_seq</code>{" "}
+              (chặn gửi lặp bằng HTTP <code>409</code>).
+            </>
+          ) : (
+            <>
+              Lưu ý hợp đồng: Nút <strong>“Đã đỡ”</strong> bị khóa vì{" "}
+              <code>POST /triage/&#123;eid&#125;/reassess</code> trên backend
+              hiện tại luôn ghi <code>improved = false</code>.
+            </>
+          )}{" "}
+          Nút <strong>“Mô phỏng bác sĩ tiếp nhận”</strong> chỉ ghi nhận giả lập,
+          không cấp quyền bác sĩ thật và không tự tạo ngày khám.
         </p>
 
         {reviewState === "done" && (
