@@ -32,17 +32,29 @@
   "D1-FE-002": {
     "id": "D1-FE-002",
     "role": "FE",
-    "status": "TODO",
+    "status": "REVIEW",
     "title": "Dựng màn hình giới thiệu, nhãn mô phỏng, khung chat và giữ luồng chọn 4 ca dự phòng",
     "priority": "P0",
     "depends": "D1-FE-001",
-    "evidence": "",
+    "evidence": "frontend/src/components/OnboardingCard.tsx, ChatFrame.tsx, app/globals.css, app/page.tsx; pnpm --dir frontend build exit 0",
     "approval": "",
     "history": [
       {
         "utc": "2026-12-30T08:30:12.455417+00:00",
         "status": "TODO",
         "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:33:46.479164+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:34:27.518629+00:00",
+        "status": "REVIEW",
+        "evidence": "frontend/src/components/OnboardingCard.tsx, ChatFrame.tsx, app/globals.css, app/page.tsx; pnpm --dir frontend build exit 0",
         "approval": ""
       }
     ]

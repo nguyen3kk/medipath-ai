@@ -23,13 +23,13 @@ Agent ghi theo từng vai trò sau khi kiểm tra code. Phần bên dưới do s
 
 | Phạm vi | Tổng | TODO | IN_PROGRESS | BLOCKED | REVIEW | DONE | Đã nghiệm thu |
 |---|---|---|---|---|---|---|---|
-| Toàn bộ việc đã ghi | 5 | 4 | 0 | 0 | 1 | 0 | 0% |
-| Ngày 1 | 2 | 1 | 0 | 0 | 1 | 0 | 0% |
+| Toàn bộ việc đã ghi | 5 | 3 | 0 | 0 | 2 | 0 | 0% |
+| Ngày 1 | 2 | 0 | 0 | 0 | 2 | 0 | 0% |
 | Ngày 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
 | Ngày 3 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
 | Ngày 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
 | AI | 0 | 0 | 0 | 0 | 0 | 0 | — |
-| FE | 5 | 4 | 0 | 0 | 1 | 0 | 0% |
+| FE | 5 | 3 | 0 | 0 | 2 | 0 | 0% |
 | BE | 0 | 0 | 0 | 0 | 0 | 0 | — |
 
 Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ đủ ba nhánh thì không dùng để báo cáo tiến độ chung.
@@ -39,7 +39,7 @@ Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ 
 | ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
 |---|---|---|---|---|---|---|
 | D1-FE-001 | FE | Tạo lớp gọi API NEXT_PUBLIC_API_URL, kiểu dữ liệu hợp đồng và bộ fixture mô phỏng đồng nhất P1/P3 | P0 | REVIEW | — | frontend/src/types/triage.ts, services/api.ts, services/fixtures.ts, components/StatusViews.tsx, next-env.d.ts; baseline: pnpm install --frozen-lockfile OK, pnpm build OK, pytest (py3.12) 33 passed, scripts.check 10 paths; sau sửa: pnpm --dir frontend build exit 0 |
-| D1-FE-002 | FE | Dựng màn hình giới thiệu, nhãn mô phỏng, khung chat và giữ luồng chọn 4 ca dự phòng | P0 | TODO | D1-FE-001 | — |
+| D1-FE-002 | FE | Dựng màn hình giới thiệu, nhãn mô phỏng, khung chat và giữ luồng chọn 4 ca dự phòng | P0 | REVIEW | D1-FE-001 | frontend/src/components/OnboardingCard.tsx, ChatFrame.tsx, app/globals.css, app/page.tsx; pnpm --dir frontend build exit 0 |
 
 ### Ngày 2
 
