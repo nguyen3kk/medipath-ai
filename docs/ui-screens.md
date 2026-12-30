@@ -1,79 +1,109 @@
-# Đặc tả giao diện và trải nghiệm MediPath (`docs/ui-screens.md`)
+# Đặc tả giao diện, đối chiếu tài liệu repo và biên bản kiểm thử — MediPath (`docs/ui-screens.md`)
 
-**Người phụ trách** — Người 2 phát triển Next.js trong `frontend/src/`. Người 3 xác nhận dữ liệu theo [hợp đồng API](api-contract.md). Người 1 đối chiếu [mức phân luồng](ai-triage-spec.md).
+**Người phụ trách:** P2 (Frontend & UX) — nhánh `feat/frontend-ui` · PR [#9](https://github.com/nguyen3kk/medipath-ai/pull/9)  
+**Nguồn chuẩn trên GitHub:** [`AGENTS.md`](../AGENTS.md), [`START_HERE.md`](../START_HERE.md), [`TASKS.md`](../TASKS.md) (Sprint 4 ngày), [`api-contract.md`](api-contract.md) (P3 — PR [#16](https://github.com/nguyen3kk/medipath-ai/pull/16)), [`ai-triage-spec.md`](ai-triage-spec.md) (P1 — PR [#8](https://github.com/nguyen3kk/medipath-ai/pull/8)), [`test-cases.md`](test-cases.md), [`submission.md`](submission.md) và bản đối chiếu 6 màn hình MVP tại [`docs/reference/ui-screens.md`](reference/ui-screens.md).
 
-## 1. Giao diện hiện tại
+> **Miễn trừ trách nhiệm cố định trên mọi màn hình:** *"MediPath chỉ hỗ trợ sàng lọc sơ bộ, không thay thế chẩn đoán hay đơn thuốc của bác sĩ."* Toàn bộ giao diện hiện chỉ dùng dữ liệu mô phỏng (synthetic), khóa nhập tự do, không hiển thị danh mục thuốc OTC và không thay thế quyết định chuyên môn.
 
-Duy nhất trang Next.js `/` có trong bản bàn giao. Tại `frontend/src/app/page.tsx`, người dùng chọn ca → đọc kết quả → tái đánh giá → mô phỏng tiếp nhận → tạo và thu hồi link. Trang JSON chia sẻ thuộc FastAPI cổng 8000. Đừng tạo đường dẫn Next.js trùng với địa chỉ API khi ghép link.
+---
 
-| Trạng thái | Thành phần và thao tác | Dữ liệu liên quan |
+## 1. Đối chiếu Lịch 4 Ngày (`TASKS.md`) & 6 Màn hình MVP (`docs/reference/ui-screens.md`)
+
+| Màn hình MVP (theo repo GitHub) | Mốc Sprint (`TASKS.md`) | Route thực tế | Trạng thái FE | Phụ thuộc API / Giới hạn hiện tại |
+|---|---|---|---|---|
+| **01. Onboarding & Disclaimer** | Ngày 1 | `/` (`OnboardingCard`, `DisclaimerBanner`) | **Hoàn tất (`REVIEW`)** | Dùng hồ sơ demo cố định `Nguyễn Văn An (Hồ sơ Demo)`; lưu ý khẩn cấp luôn hiển thị không bị che |
+| **02. Hồ sơ sức khỏe nền** | Đối chiếu MVP | `/profile` | **Hoàn tất UI mô phỏng (`REVIEW`)** | Đóng dấu `Fixture cục bộ` vì chưa có `GET/PUT /health-profile`; tách bạch `Có / Không / Chưa rõ`, cảnh báo đỏ dị ứng/thai kỳ, bất biến `health_profile_snapshot` |
+| **03. Chat sàng lọc & 4 thẻ phân luồng** | Ngày 1–2 | `/` (`ChatFrame`, `CareLevelCard`, `EmergencyBanner`, `Observations`) | **Hoàn tất & Tích hợp (`REVIEW`)** | Tự phát hiện `POST /triage/message` (PR #16 + #8) qua `/openapi.json`; fallback fixture rõ nhãn khi chạy với `main` (10 paths); ưu tiên `EmergencyBanner` nhận focus tức thì, tải độc lập cơ sở `has_emergency = true` mà không chặn cảnh báo; khóa mở đợt API mới khi đang có link chưa thu hồi |
+| **04. Diễn tiến & Tái đánh giá** | Ngày 3 | `/episodes/[id]` & Timeline trên `/` | **Hoàn tất & Tích hợp (`REVIEW`)** | Khi backend hỗ trợ `Reassessment` (PR #16): mở nút `Đã đỡ` (`improved: true`), gửi `expected_seq` chặn lặp `409`, khôi phục timeline sau F5 qua `GET /episodes?include_details=true`. Khi chạy trên `main` cũ: tự khóa nút `Đã đỡ` |
+| **05. Hồ sơ đợt & Chia sẻ 24h / 410** | Ngày 3 | `/records` & `/share/[token]` | **Hoàn tất & Tích hợp (`REVIEW`)** | Lọc theo mức độ, xem số link đang mở & thu hồi sau F5 (không trả token thô), `HTTP 410` xóa sạch dữ liệu cũ, **chế độ in `@media print`** sạch. Chưa làm mã QR riêng & xuất PDF server-side |
+| **06. Bảng duyệt ca bác sĩ** | Đối chiếu MVP | `/doctor` | **Đã khóa cổng quyền an toàn (`REVIEW`)** | Chờ API xác thực `GET /me` và `GET /doctor-reviews`; không cho nhập `doctor_id` thủ công, không rò rỉ ca bệnh |
+| **QA, Mobile & Tài liệu nộp bài** | Ngày 4 | `docs/ui-screens.md`, `HANDOFF.md` | **Hoàn tất (`REVIEW`)** | Đã kiểm thử live cả `main` (10 paths) lẫn tích hợp P1+P2+P3 (11 paths) ở `1280×800` & `360×800`. **Chưa tự quay file video MP4 / âm thanh** |
+
+---
+
+## 2. Kiến trúc Module trong `frontend/src/`
+
+- **`types/triage.ts`**: Hợp đồng TypeScript strict đồng bộ cả 10 endpoint `main` lẫn 11 paths tích hợp PR #16 + #8 (`BackendCapabilities`, `MessageApiRequest`, `MessageApiReply`, `SendMessageResult`, `EpisodeHistoryEntry`, `EpisodeShareMeta`); đầy đủ nhãn tiếng Việt cho mọi mã triệu chứng P1.
+- **`services/api.ts`**:
+  - Đọc `NEXT_PUBLIC_API_URL` (mặc định `http://localhost:8000`, không thêm `/api`).
+  - `fetchBackendCapabilities()`: đọc `GET /openapi.json` (`cache: "no-store"`) để tự nhận diện `hasConversationApi`, `hasEnhancedReassess`, `hasEpisodeDetails` và `pathCount`.
+  - `sendTriageMessage()`: gọi `POST /triage/message`, trả cấu trúc rõ cho `200` và `503 unavailable` (giữ `session_id` thử lại), phân loại lỗi `404/409/422/network`.
+  - `reassessTriage()`: tự gửi `{ case, improved, expected_seq }` khi backend có `Reassessment`, hoặc chỉ gửi `{ case }` trên `main` cũ để tránh lỗi `422`.
+  - `fetchEpisodes({ includeDetails })`: hỗ trợ `GET /episodes?include_details=true`.
+  - `revokeEpisodeShare()`: xử lý `DELETE /shares/{key}` HTTP `204` không gọi `json()`.
+  - `maskSharePath()`: che token trên mọi màn hình và không prefetch `GET /share/{token}`.
+- **`services/fixtures.ts`**: Hồ sơ `Nguyễn Văn An (Hồ sơ Demo)` khớp `db/seed.sql`, 6 kịch bản hội thoại fixture (`cold_mild`, `cough_pharmacy`, `fever_overlap_dengue`, `chest_pain_alert`, `max_turns_unclear`, `service_unavailable`), luôn đóng dấu `isFixture: true` và giữ `otc_group_ids: []`.
+- **Components chính:** `StatusViews.tsx` (kèm thanh điều hướng `/`, `/records`, `/profile`, `/doctor` & badge `GET /knowledge/summary`), `OnboardingCard.tsx`, `EmergencyBanner.tsx`, `CareLevelCard.tsx`, `Observations.tsx`, `ChatFrame.tsx`, `EpisodeTimeline.tsx` (kèm `SbarCard` + in tóm tắt), `SharePanel.tsx` (kèm danh sách `persistedShares` thu hồi sau F5), `History.tsx`.
+- **Print mode:** `globals.css` (`@media print` ẩn `.no-print`, giữ nguyên banner miễn trừ trách nhiệm & nhãn `DỮ LIỆU MÔ PHỎNG`).
+
+---
+
+## 3. Đối chiếu Endpoint: API thật vs Tự phát hiện PR #16 vs Fixture
+
+| Nhóm / Endpoint | Chế độ `main` (10 paths) | Chế độ tích hợp PR #16 + #8 (11 paths) |
 |---|---|---|
-| Chưa chọn ca | Nhãn DEMO, cảnh báo, 4 nút, gợi ý bắt đầu | result bằng null |
-| Đang xử lý | Hiện “Đang xử lý…”, khóa các nút thao tác | busy, vùng thông báo role=status |
-| Có kết quả | Hiện 8 ký tự đầu mã đợt, số phiên và mức bằng chữ | Chỉ rút gọn UUID khi hiển thị |
-| Quan sát | Component Observations hiển thị Có, Không, Chưa rõ | present, absent, unknown |
-| Có SBAR | Hiện nội dung S/B/A/R và nút mô phỏng tiếp nhận | sbar khác null |
-| Cấp cứu | Tiêu đề đỏ, ẩn “Chưa đỡ” | level bằng emergency |
-| Link còn trong phiên | Mở JSON ở tab mới, thu hồi trước khi mở đợt mới | link.id khác link.path |
-| Lỗi mạng | Hiện thông báo thất bại. Kiểm tra lịch sử trước khi lặp thao tác ghi | Chưa có UI phân loại lỗi chi tiết |
+| `GET /health`, `/openapi.json`, `/knowledge/summary`, `/providers` | **API thật** | **API thật** (tự nhận diện 11 paths & badge kho tri thức) |
+| `POST /triage/start` | **API thật** | **API thật** |
+| `POST /triage/message` | **Tự fallback Fixture cục bộ** | **API thật** (hỏi đáp 5 lượt, `503` giữ phiên, `409` đóng phiên) |
+| `POST /triage/{eid}/reassess` | **API thật** (chỉ `Chưa đỡ`, khóa `Đã đỡ`) | **API thật** (mở cả `Đã đỡ` `improved=true` + `expected_seq` chặn lặp `409`) |
+| `GET /episodes` (`?include_details=true`) | **API thật** (tóm tắt cơ bản) | **API thật** (khôi phục `history` & `shares` sau F5) |
+| `POST /episodes/{eid}/review` | **API thật** (`200/404/409`) | **API thật** (`200/404/409`, giữ mốc đầu tiên) |
+| `POST /episodes/{eid}/shares`, `DELETE /shares/{key}`, `GET /share/{token}` | **API thật** (`204`, `410`) | **API thật** (`204`, `410`, thu hồi lại sau F5 qua `shares.id`) |
+| `GET /me`, `GET/PUT /health-profile` | **Fixture tại `/profile`** | **Fixture tại `/profile`** |
+| `GET /doctor-reviews`, `POST /doctor-reviews/{id}` | **Khóa cổng quyền `/doctor`** | **Khóa cổng quyền `/doctor`** |
+| Mã QR riêng, xuất PDF server | **Chưa làm** | **Chưa làm** (dùng `window.print()` sạch trên `/episodes/[id]` & `/share/[token]`) |
 
-**Giới hạn hiện tại.** Tải lại trang làm mất link.id trong bộ nhớ nhưng không thu hồi link phía server. Liên kết còn hiệu lực có thể phản ánh các phiên mới. Khi demo, thu hồi trước khi rời trang.
+---
 
-## 2. Màu sắc và cách đọc kết quả dự kiến
+## 4. Biên bản Kiểm thử Trình duyệt Thực tế
 
-Bản v5 đã phân màu cho bốn mức và có banner mô phỏng. Bảng dưới là quy ước thiết kế cho các thẻ MVP. Dùng nhãn và biểu tượng cùng màu, kiểm tra khả năng đọc ở nền sáng và chế độ tương phản cao.
+> Mọi token chia sẻ trong biên bản đều đã được che thành `<redacted>`.
 
-| level | Nhãn | Màu dự kiến | Hành động chính |
+### 4.1. Kiểm thử tích hợp 3 vai trò P1 + P2 + P3 (`D4-FE-002`)
+- **Bản chạy:** Backend ghép tạm ngoài repo từ P3 `885dbd5` + P1 `96cf0f3` (`uvicorn` SQLite tạm cổng `8000`, 11 paths) + Frontend P2 `4ec9711` (`next start` cổng `3000`).
+- **Kết quả quan sát thực tế (`0` lỗi console JS):**
+
+| Hạng mục | Kịch bản thực thi | Kết quả quan sát | Trạng thái |
 |---|---|---|---|
-| self_care | Tự chăm sóc | emerald-700 | Mở theo dõi ca mẫu |
-| pharmacist | Gặp dược sĩ | amber-800 | Xem cơ sở mẫu loại pharmacy |
-| doctor | Gặp bác sĩ | orange-800 | Xem phiếu bàn giao |
-| emergency | Cấp cứu | red-700 | Ưu tiên cảnh báo toàn chiều ngang |
+| Tự nhận diện API | Mở `http://localhost:3000/` ở `1280×800` | Badge `"API tích hợp: Đã kết nối (11 paths)"`, pill `"Kho mẫu: 5 bệnh · 5 cờ đỏ · 5 nhóm OTC tham khảo"`, đủ 4 nút điều hướng | **ĐẠT** |
+| `POST /triage/message` (`handoff`, TC02) | Chọn `"Sốt cao giao thoa (handoff)"` → bấm `? Chưa rõ` 4 lần | `1/5 → 2/5 → 3/5 → 4/5 → 5/5`, chốt `classified: doctor` + `SBAR`, tự đồng bộ đợt `880bbf5e` (`A: f4a20c74`) lên Timeline | **ĐẠT** |
+| `POST /triage/message` (`alert`, TC04) | Chọn `"Cảnh báo tim mạch (alert)"` | Banner đỏ `role="alert"` tự nhận focus, hiện `RF_CHEST_PAIN_CARDIAC`, đồng bộ đợt `b9c6b454` (`emergency`) | **ĐẠT** |
+| `improved=true` & `false` (`expected_seq`) | Mở đợt `02b3f3f5` (`self_care`) → bấm `✓ Đã đỡ` → bấm `Chưa đỡ` | `PHIÊN 2`: giữ `self_care` + badge `"✓ Đã đỡ (giữ mức theo dõi)"`; `PHIÊN 3`: nâng lên `doctor` + `"Chưa đỡ (tái đánh giá)"` + `SBAR` | **ĐẠT** |
+| Khôi phục & Thu hồi link sau F5 | Tạo link `f167630a` (đã che token) → **F5 reload** → vào `/episodes/02b3f3f5-...` → thu hồi | `History` hiện `02b3f3f5 · 3 phiên · 1 link mở`; trang chi tiết khôi phục đủ **3 phiên** từ DB + link `Đang hiệu lực` → thu hồi trả `HTTP 204`, đổi sang `"Đã thu hồi"` | **ĐẠT** |
+| Màn hình `/records` | Kiểm tra thống kê & 5 nút lọc ở `1280×800` | Tổng 3 đợt, 3 bác sĩ/cấp cứu, 0 link mở (sau thu hồi); lọc đúng cho cả 5 nút | **ĐẠT** |
+| Màn hình `/profile` | Kiểm tra cảnh báo & nút 3 trạng thái | Badge `Fixture cục bộ · Chờ PUT /health-profile`, hộp đỏ cảnh báo dị ứng Ibuprofen, 4 cụm nút `Có / Không / Chưa rõ` | **ĐẠT** |
+| Màn hình `/doctor` | Kiểm tra cổng phân quyền | Badge `Đã khóa quyền`, `0` thẻ `<input>`, hiện `"Chưa có hồ sơ nào chờ duyệt"`, không lộ dữ liệu | **ĐẠT** |
+| Mobile `360×800` | Kiểm tra tràn ngang trên `/`, `/records`, `/profile`, `/doctor` | Cả 4 trang đều rộng `345px <= 360px`, không tràn ngang, không lỗi console | **ĐẠT** |
 
-## 3. Đặc tả 6 màn hình MVP
+### 4.2. Kiểm thử tương thích ngược với `main` 10 paths & Offline (`D4-FE-001`)
+- **Desktop `1280×800` & Mobile `360×800`:** Không tràn ngang (`1264.8px <= 1280px`, `344.8px <= 360px`), `0` console error.
+- **3 demo `main`:** `24f4bb46` (`Tự chăm sóc`, `Có/Không/Chưa rõ`); `fb20a09d` (`Cấp cứu`, banner đỏ tự focus, ẩn `Chưa đỡ`); `39619ae5` (`seq 1→2` `doctor` + `SBAR`, khóa nút `Đã đỡ`, `demo_received`, tạo link che token, đọc thử `2 phiên`, thu hồi → đọc lại trả **`HTTP 410 Gone`** và xóa dữ liệu cũ).
+- **Fixture & Offline API:** TC02 `1/5 → 2/5`; `unavailable` xóa thẻ kết quả cũ hiện khung trung tính; khi tắt FastAPI cổng `8000`, badge chuyển `Mất kết nối`, `History` hiện lỗi + `Thử lại`, bấm `Tự chăm sóc` không crash và không hiện thẻ xanh giả.
 
-### 01. Giới thiệu và xác nhận · `/`
+**Ghi chú quan sát nhỏ:**
+- Khi gọi `DELETE /shares/{id}` (`204 No Content`), công cụ log mạng trình duyệt ghi `net::ERR_ABORTED`, nhưng backend đã thu hồi thành công (xác nhận qua `HTTP 410` ở bản `main` và trạng thái `"Đã thu hồi"` ở bản tích hợp).
+- Chưa đo tải đồng thời nhiều tab bằng Playwright tốc độ cao (đã có khóa `inFlightRef` + `expected_seq` `409` ở tầng API/UI).
 
-- **Dữ liệu** gồm phiên bản nội dung, trạng thái đồng ý và hồ sơ giả đang được chọn. Hiện bản demo chỉ dùng một tài khoản cố định.
-- **Luồng dự kiến** trình bày bốn bước, giới hạn sử dụng và lựa chọn hồ sơ. Nút bắt đầu chỉ mở khi đã xác nhận. Không che thông tin khẩn cấp sau hộp thoại.
-- **Nghiệm thu** dùng phím Tab đi đến lựa chọn và xác nhận. Nếu không ghi được trạng thái, giữ lựa chọn và báo lỗi tại chỗ.
+---
 
-### 02. Hồ sơ sức khỏe · `/profile`
+## 5. Dàn ý Slide & Kịch bản Video Dự phòng 3 phút (khớp `docs/submission.md`)
 
-- **Thành phần** gồm bệnh nền, dị ứng, thuốc đang sử dụng, tình trạng thai kỳ và thời điểm cập nhật gần nhất. Dữ liệu từ hồ sơ giả đã được cấp quyền.
-- **Ràng buộc** tách “Chưa rõ” khỏi “Không”. Không tự biến trường bỏ trống thành câu phủ định. Phải thống nhất kiểu dữ liệu với backend trước khi viết form.
-- **Lưu** khóa nút khi đang gửi, giữ dữ liệu nhập khi lỗi. Sau khi lưu thành công chỉ dùng hồ sơ mới cho lượt tiếp theo. Không sửa snapshot trong lịch sử.
+> **Trạng thái tệp nộp:** Đã hoàn thiện dàn ý slide, kịch bản thao tác chi tiết và đã kiểm chứng live trên trình duyệt. **Chưa tự quay file video MP4 hay thu âm thanh.**
 
-### 03. Hội thoại và thẻ kết quả · `/triage`
+### Dàn ý 6 Slide
+1. **Bài toán & Giới hạn bản thử:** Quá tải tiếp nhận tuyến cơ sở, 3 vai trò (P1 AI, P2 FE, P3 BE), chỉ dùng dữ liệu giả.
+2. **Kiến trúc & An toàn y khoa:** Next.js 16 + FastAPI + PostgreSQL 17/SQLite; kiểm tra cờ đỏ độc lập trước mô hình; không tư vấn OTC/kháng sinh; khóa nhập tự do.
+3. **Demo 1 & 2 — Ca nhẹ & Cờ đỏ cấp cứu:** `self_care` (`Có/Không/Chưa rõ`) và `emergency` (`RF_CHEST_PAIN_CARDIAC`, banner đỏ tự focus).
+4. **Demo 3 — Hội thoại 5 lượt, Tái đánh giá & Chia sẻ 24h:** `POST /triage/message`, `Đã đỡ`/`Chưa đỡ` có `expected_seq`, `SBAR`, `demo_received`, khôi phục sau F5 & thu hồi trả `HTTP 410`.
+5. **Hệ thống 6 màn hình MVP & Xử lý lỗi an toàn:** `/`, `/episodes/[id]`, `/records`, `/share/[token]`, `/profile` (fixture 3 trạng thái), `/doctor` (khóa quyền); `unavailable` & offline không tạo thẻ xanh giả.
+6. **Kết quả kiểm thử & Hướng phát triển:** P1 (18 kịch bản AI), P2 (build 6 routes + QA live `main` & tích hợp P1+P2+P3 ở `1280×800`/`360×800`), P3 (PostgreSQL 14 bảng & OpenAPI 11 paths), giới hạn và bước sau thẩm định lâm sàng.
 
-- **Đầu trang** hiển thị cố định “MediPath chỉ hỗ trợ sàng lọc sơ bộ, không thay thế chẩn đoán hay đơn thuốc của bác sĩ.”
-- **Nội dung** gồm tiến trình, câu hỏi hiện tại, lựa chọn “Chưa rõ”, thẻ kết quả và thông tin bàn giao. Khoá nhập tự do trong bản mô phỏng.
-- **Ưu tiên** khi có cảnh báo thì đặt tiêu điểm vào banner, ngừng hỏi. Không chờ tải danh mục cơ sở. Không tự chọn số khẩn cấp theo ngôn ngữ giao diện.
-- **Khi lỗi** không hiện kết quả cũ dưới câu mới. Nếu không xác định được mức, hiển thị trạng thái chưa có kết quả. Không mặc định chọn màu xanh.
-
-### 04. Diễn tiến và tái đánh giá · `/episodes/[id]`
-
-- **Timeline** sắp theo seq trong một đợt. Hiển thị mức cũ và mới, quan sát và SBAR nếu có. Không dùng thứ tự UUID để xác định ngày.
-- **Chưa đỡ** gọi POST /triage/{eid}/reassess. Đối chiếu episode_id không đổi và seq tăng trước khi nối vào timeline.
-- **Đã đỡ** là tính năng đề xuất. Không gọi reassess hiện tại vì endpoint đó luôn ghi improved bằng false.
-- **Nghiệm thu** không tạo đợt mới khi đổi mức. Mất mạng sau gửi thì kiểm tra dữ liệu server trước khi cho gửi lại.
-
-### 05. Danh sách đợt và trang chia sẻ · `/records`, `/share/[token]`
-
-**Danh sách đợt bệnh** hiện đã có trên trang gốc, dùng GET /episodes. Mỗi dòng chỉ hiện mã đợt, session_count và latest_level. Không tạo ngày khám, bác sĩ hoặc trạng thái chưa có trong JSON. Phân biệt đang tải, mảng rỗng, thành công và lỗi có nút thử lại. Khi latest_level là null, ghi “Chưa có đánh giá”.
-
-**Phụ thuộc tiếp theo** gồm API chi tiết đợt và liệt kê link còn hiệu lực. Giải thích phạm vi trước khi chia sẻ. Link có hạn 24 giờ và bao gồm các phiên được thêm sau đó. Khi thu hồi thành công, ẩn liên kết và mã QR. Trả 410 thì xóa dữ liệu cũ và hiển thị “Liên kết đã hết hạn hoặc đã bị thu hồi”. QR và xuất PDF chưa có.
-
-### 06. Bảng duyệt ca · `/doctor`
-
-- **Điều kiện** có phiên xác thực và quyền trên từng ca. Nút mô phỏng trên trang gốc không cấp quyền bác sĩ.
-- **Màn hình** có hàng đợi pending, phiếu SBAR, snapshot tại thời điểm đánh giá và lịch sử phản hồi. Danh sách rỗng ghi “Chưa có hồ sơ nào chờ duyệt”.
-- **Thao tác** giữ riêng đánh giá AI và quyết định chuyên môn. Không sửa assessment gốc. Nếu người khác đã xử lý, tải lại ca trước khi lưu.
-- **Lỗi quyền** không hiển thị thoáng qua dữ liệu của ca trước. Không cho nhập doctor_id bằng tay.
-
-## 4. Checklist nghiệm thu thủ công
-
-1. Thử chiều rộng 360 px và 1280 px, kiểm tra nhãn dài, SBAR và nút thu hồi không tràn ngang.
-2. Dùng bàn phím chọn ca, kiểm tra tiêu điểm và thông báo đang tải, lỗi, thành công.
-3. Chạy luồng TC05 → TC06, mở lại URL sau khi thu hồi. Không chụp hoặc ghi token thật trong báo cáo.
-4. Ghi màn hình, bước tái hiện và kết quả vào HANDOFF.md. Build thành công chưa chứng minh các bước thủ công đã qua.
+### Kịch bản thao tác video 3 phút
+| Thời gian | Thao tác trên `http://localhost:3000` | Điểm nhấn |
+|---|---|---|
+| **0:00–0:20** | Trang `/`, chỉ banner miễn trừ, badge `11 paths`, tích xác nhận onboarding | Nêu vấn đề, 3 vai trò và phạm vi mô phỏng |
+| **0:20–0:55** | Hội thoại `POST /triage/message`: chọn `handoff` → `? Chưa rõ` tới lượt 5 | Chứng minh giới hạn 5 lượt nâng lên `doctor` + `SBAR` |
+| **0:55–1:20** | Chọn `alert` | Banner đỏ tự focus, `RF_CHEST_PAIN_CARDIAC`, dừng hỏi |
+| **1:20–2:05** | Mở `Tự chăm sóc` → bấm `✓ Đã đỡ` → bấm `Chưa đỡ` | Giữ cùng mã đợt, `P1 self_care → P2 self_care (Đã đỡ) → P3 doctor (Chưa đỡ + SBAR)` |
+| **2:05–2:35** | Tạo link 24h → **F5** → vào `/records` → `/episodes/[id]` → thu hồi (che token!) | Chứng minh khôi phục 3 phiên & thu hồi sau F5 / `HTTP 410` |
+| **2:35–3:00** | Lướt `/profile` & `/doctor`, kết bằng slide số liệu kiểm thử | Tóm tắt phần API thật vs fixture và bước tiếp theo |
