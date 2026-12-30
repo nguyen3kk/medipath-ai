@@ -9,3 +9,5 @@
 ## Nhật ký theo vai trò
 
 Nối thêm thời gian, ngày sprint, vai trò, nhánh, ID, file đã sửa, lệnh và kết quả, phụ thuộc, giới hạn và việc tiếp theo. Không ghi khóa hoặc token.
+
+- 2026-12-30T15:25:31 | Ngày 1 | BE | D1-BE-001 | feat/backend-data | backend/app/schemas/conversation.py backend/tests/test_contract.py docs/api-contract.md, progress/BE.json, TASKS.md, HANDOFF.md | REVIEW | uv pytest 33 → 35 đạt, scripts.check 10 paths, Compose config/up/ps OK, PostgreSQL 17 có 14 bảng/19 FK, health synthetic, web 200. Bốn mẫu qua schema P1 563a987. Chờ P2 xác nhận đầu vào. | Connector Issues 403, chưa nghiệm thu.

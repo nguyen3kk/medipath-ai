@@ -1,0 +1,86 @@
+{
+  "D1-BE-001": {
+    "id": "D1-BE-001",
+    "role": "BE",
+    "status": "REVIEW",
+    "title": "Kiểm chứng DB, API và đề xuất hợp đồng bốn stage",
+    "priority": "P0",
+    "depends": "",
+    "evidence": "uv pytest 33 → 35 đạt, scripts.check 10 paths, Compose config/up/ps OK, PostgreSQL 17 có 14 bảng/19 FK, health synthetic, web 200. Bốn mẫu qua schema P1 563a987. Chờ P2 xác nhận đầu vào.",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T08:21:04.311093+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:21:04.467297+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:25:31.834724+00:00",
+        "status": "REVIEW",
+        "evidence": "uv pytest 33 → 35 đạt, scripts.check 10 paths, Compose config/up/ps OK, PostgreSQL 17 có 14 bảng/19 FK, health synthetic, web 200. Bốn mẫu qua schema P1 563a987. Chờ P2 xác nhận đầu vào.",
+        "approval": ""
+      }
+    ]
+  },
+  "D2-BE-001": {
+    "id": "D2-BE-001",
+    "role": "BE",
+    "status": "TODO",
+    "title": "Phiên hội thoại mô phỏng, quyền, giới hạn và lỗi adapter",
+    "priority": "P0",
+    "depends": "D1-BE-001",
+    "evidence": "",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T08:25:17.467299+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      }
+    ]
+  },
+  "D3-BE-001": {
+    "id": "D3-BE-001",
+    "role": "BE",
+    "status": "TODO",
+    "title": "Bảo vệ tái đánh giá, SBAR, chia sẻ và phản hồi lặp",
+    "priority": "P0",
+    "depends": "",
+    "evidence": "",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T08:25:17.607057+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      }
+    ]
+  },
+  "D4-BE-001": {
+    "id": "D4-BE-001",
+    "role": "BE",
+    "status": "TODO",
+    "title": "Chạy ba demo tích hợp và ghi phương án dự phòng",
+    "priority": "P0",
+    "depends": "",
+    "evidence": "",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T08:25:17.761639+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      }
+    ]
+  }
+}
