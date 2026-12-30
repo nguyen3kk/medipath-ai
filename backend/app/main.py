@@ -11,7 +11,9 @@ from sqlalchemy import create_engine, select, func
 from ai.triage.demo import Scenario, decide
 from ai.triage.catalog import load, fixture_flags
 from .models.tables import bootstrap
-from .api.conversation import router
+from .api.conversation import FIXTURES, router
+from ai.triage.conversation import SessionState, reassess_triage
+from ai.triage.schemas import TriageTurnOutput
 
 engine = create_engine(os.getenv("DATABASE_URL") or "sqlite:///medipath-v2.db")
 USER = "11111111-1111-1111-1111-111111111111"
@@ -89,19 +91,45 @@ def history(c, eid):
     return [dict(row) for row in c.execute(q).mappings()]
 
 
-def record(c, eid, case, prior, improved=False):
-    flags = fixture_flags(
-        "Tôi đang đau tức ngực dữ dội lan lên tay trái, khó thở và vã mồ hôi."
-        if case == "alert"
-        else "demo"
+def previous_chat(c, assessment_id):
+    # Each completed chat has exactly one final assistant turn. Earlier turns
+    # can share a timestamp, so do not rely on insertion order or UUID order.
+    messages, assessments = t["messages"], t["assessments"]
+    contents = c.scalars(
+        select(messages.c.content)
+        .join(assessments, assessments.c.session_id == messages.c.session_id)
+        .where(assessments.c.id == assessment_id, messages.c.sender == "assistant")
     )
-    result = decide("alert" if flags else case, prior[-1]["level"] if prior else None)
-    if improved and not flags and case != "alert":
-        # A progress report is not a new recommendation.
-        result["level"] = prior[-1]["level"]
-        result["sbar"] = prior[-1]["sbar"]
-    level = result["level"]
+    for content in contents:
+        turn = TriageTurnOutput.model_validate_json(content)
+        if turn.stage in ("classified", "emergency"):
+            return turn
+    return None
+
+
+def record(c, eid, case, prior, improved=False):
     sid, aid, mid = uid(), uid(), uid()
+    text = FIXTURES["alert"] if case == "alert" else "demo"
+    flags = fixture_flags(text)
+    previous = previous_chat(c, prior[-1]["assessment_id"]) if prior else None
+    turn = None
+    if previous:
+        state = SessionState(
+            observations=previous.observations,
+            observation_details=previous.observation_details,
+            red_flags=previous.red_flags,
+        )
+        turn, _ = reassess_triage(
+            text, prior[-1]["level"], state, improved=improved, source_message_id=mid
+        )
+        flags = turn.red_flags
+        result = turn.model_dump(include={"level", "observations", "sbar"})
+    else:
+        result = decide("alert" if flags else case, prior[-1]["level"] if prior else None)
+        if improved and not flags and case != "alert":
+            result["level"] = prior[-1]["level"]
+            result["sbar"] = prior[-1]["sbar"]
+    level = result["level"]
 
     def save(table, **fields):
         c.execute(t[table].insert().values(**fields))
@@ -114,7 +142,13 @@ def record(c, eid, case, prior, improved=False):
         status="escalated" if level == "emergency" else "classified",
     )
     save("messages", id=mid, session_id=sid, sender="user", content="fixture:" + case)
+    if turn:
+        save("messages", id=uid(), session_id=sid, sender="assistant", content=turn.model_dump_json())
     for code, presence in result["observations"].items():
+        detail = turn.observation_details.get(code) if turn else None
+        if detail and detail.source_message_id not in (None, mid):
+            # The observation is carried forward, not a new user assertion.
+            continue
         save(
             "symptoms",
             id=uid(),

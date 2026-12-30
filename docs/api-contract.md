@@ -6,7 +6,7 @@ Tài liệu dùng chung cho người 1 (AI), người 2 (Frontend) và người 
 
 - **Base URL** dùng `http://localhost:8000`. Không thêm tiền tố `/api` của MediPath. Xem [OpenAPI](openapi.json) hoặc mở Swagger tại `/docs` trên cổng 8000.
 - **Danh tính** dùng một tài khoản mẫu cố định trong backend. Không truyền `user_id`, `doctor_id` hoặc khóa bí mật từ trình duyệt. Bản này chưa xác thực đa người dùng.
-- **Body** dùng `application/json` cho hai thao tác phân luồng. Chỉ nhận khóa `case` với một trong bốn giá trị `home`, `pharmacy`, `handoff`, `alert`. Không nhập triệu chứng tự do.
+- **Body** dùng `application/json` cho phân luồng. `/triage/start` chỉ nhận khóa `case` với một trong bốn giá trị `home`, `pharmacy`, `handoff`, `alert`. Không nhập triệu chứng tự do.
 - **Định danh** giữ nguyên UUID đầy đủ khi gọi API. `eid` là mã đợt, `session_id` là mã lượt, `assessment_id` là mã đánh giá. `seq` tính từ 1 trong một đợt.
 - **Đầu ra** hiện phần lớn là dict chưa khai báo response model chi tiết. Đối chiếu ví dụ, [bộ kiểm thử](test-cases.md) và `backend/app/main.py` trước khi đổi kiểu TypeScript.
 
@@ -302,7 +302,7 @@ Khi mở rộng, giữ `/triage/start` của demo ổn định hoặc tách phi�
 
 ## 5. POST /triage/message · D2-BE-001
 
-API mô phỏng trên feat/backend-data. Dùng Message và Outcome trong
+API mô phỏng tích hợp P1 và P3. Dùng Message và Outcome trong
 `backend/app/schemas/conversation.py`. Lượt đầu gửi `{"case":"home"}`.
 Lượt sau gửi `{"case":"home","session_id":"11111111-1111-4111-8111-111111111111","answer":"unknown"}`.
 Chỉ chọn mã mô phỏng. Máy chủ xác minh chủ phiên, giữ ca ban đầu, giới hạn theo
@@ -323,7 +323,7 @@ Bốn ví dụ đầu ra adapter (HTTP 200 thêm assessment_id (null nếu đang
 
 200 cho ba trạng thái đầu. 503 unavailable nếu adapter lỗi, không ghi đánh giá.
 422 sai schema, 404 phiên không thuộc tài khoản mẫu, 409 phiên đã chốt hoặc sai ca.
-Cần ai/ từ PR #8 để chạy hội thoại. Khi thiếu adapter, trả 503 unavailable cho ca thường. Ca alert vẫn trả emergency ngay cả khi thiếu adapter. Với handoff, gửi tiếp answer là present, absent hoặc unknown cho câu hỏi mẫu. Tối đa 5 lượt. Không gửi mã người dùng hay văn bản tự do. Khi 503, giữ phiên trước và không ghi nhận lượt thất bại. /triage/start vẫn chạy độc lập.
+Bản tích hợp yêu cầu ai/ từ PR #8 khi khởi động. Khi adapter lỗi, trả 503 unavailable cho ca thường. Ca alert vẫn trả emergency ngay cả khi thiếu adapter. Với handoff, gửi tiếp answer là present, absent hoặc unknown cho câu hỏi mẫu. Tối đa 5 lượt. Không gửi mã người dùng hay văn bản tự do. Khi 503, giữ phiên trước và không ghi nhận lượt thất bại. /triage/start vẫn chạy độc lập.
 
 ## 6. Diễn tiến mô phỏng sau 48 giờ
 
@@ -337,3 +337,11 @@ GET /episodes?include_details=true thêm history (seq, assessment_id, level,
 sbar, improved null ở lượt đầu) và shares (id, expires_at, revoked_at) cho chủ
 đợt mẫu. Không trả lại token. Có thể thu hồi bằng id sau khi tải lại trang.
 Tiếp nhận và thu hồi lặp giữ mốc thời gian đầu tiên.
+
+### Tái đánh giá sau hội thoại
+
+Trên nhánh tích hợp, đợt tạo bằng /triage/message dùng kết quả cuối của phiên
+trước để giữ dấu hiệu và cờ đỏ khi tái đánh giá. Mỗi lượt theo dõi ghi phản hồi
+mô phỏng mới. Dấu hiệu trước đó giữ nguồn tin nhắn ban đầu. Đợt mở bằng
+/triage/start tiếp tục dùng bốn fixture demo. Không dùng trường case để nhập
+nội dung tự do.

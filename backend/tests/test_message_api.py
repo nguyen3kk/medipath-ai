@@ -66,3 +66,26 @@ def test_adapter_error_cannot_suppress_alert(client, monkeypatch):
     assert client.post("/triage/message", json={"case": "home"}).status_code == 503
     data = client.post("/triage/message", json={"case": "alert"}).json()
     assert data["level"] == "emergency" and data["red_flags"]
+
+
+@pytest.mark.parametrize("answer", ["present", "absent", "unknown"])
+def test_chat_reassessment_preserves_evidence(client, answer):
+    body = {"case": "handoff"}
+    for _ in range(5):
+        turn = client.post("/triage/message", json=body).json()
+        if turn["stage"] != "questioning":
+            break
+        body.update(session_id=turn["session_id"], answer=answer)
+    assert turn["level"] == "doctor"
+    assert turn["turn_count"] == (5 if answer == "unknown" else 2)
+    path = f"/triage/{turn['episode_id']}/reassess"
+    for seq, improved in [(1, False), (2, True)]:
+        result = client.post(path, json={
+            "case": "home", "improved": improved, "expected_seq": seq
+        }).json()
+        assert result["observations"]["petechiae"] == answer
+        assert result["level"] == "doctor"
+        assert "petechiae" in result["sbar"]["B"]
+    for case in ("alert", "home"):
+        emergency = client.post(path, json={"case": case, "improved": True}).json()
+        assert emergency["level"] == "emergency" and emergency["red_flags"]
