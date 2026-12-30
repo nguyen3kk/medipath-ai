@@ -62,17 +62,29 @@
   "D2-AI-001": {
     "id": "D2-AI-001",
     "role": "AI",
-    "status": "TODO",
+    "status": "REVIEW",
     "title": "Xây adapter hội thoại mô phỏng, trích xuất trạng thái triệu chứng và guard trước/sau mô hình",
     "priority": "P0",
     "depends": "D1-AI-002",
-    "evidence": "",
+    "evidence": "ai/prompts/system_prompt.py, ai/triage/sbar.py, ai/triage/conversation.py, ai/tests/test_conversation.py; pytest -> 75 passed; scripts.check -> 10 paths",
     "approval": "",
     "history": [
       {
         "utc": "2026-12-30T08:21:05.808804+00:00",
         "status": "TODO",
         "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:23:56.108509+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:24:19.348776+00:00",
+        "status": "REVIEW",
+        "evidence": "ai/prompts/system_prompt.py, ai/triage/sbar.py, ai/triage/conversation.py, ai/tests/test_conversation.py; pytest -> 75 passed; scripts.check -> 10 paths",
         "approval": ""
       }
     ]
