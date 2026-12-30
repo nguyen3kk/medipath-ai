@@ -238,5 +238,35 @@
         "approval": ""
       }
     ]
+  },
+  "D4-FE-003": {
+    "id": "D4-FE-003",
+    "role": "FE",
+    "status": "REVIEW",
+    "title": "Chuẩn hóa tài liệu theo Markdown trên GitHub, bổ sung cơ sở cấp cứu has_emergency cho thẻ emergency và khóa mở đợt chat khi còn link chia sẻ",
+    "priority": "P0",
+    "depends": "D4-FE-002",
+    "evidence": "CareLevelCard.tsx, ChatFrame.tsx, SharePanel.tsx, app/page.tsx, app/episodes/[id]/page.tsx, docs/ui-screens.md; pnpm frozen install + build exit 0 (6 routes); pytest (py3.12) 33 passed; scripts.check 10 paths; browser QA live: EmergencyBanner focus + Benh vien Da khoa Trung tam Dia phuong (has_emergency=true), active share expires_at + lock ca 4 nut nhanh & 4 nut POST /triage/message -> unlock sau thu hoi, 0 console errors",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T10:30:38.604785+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T10:30:38.745890+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T10:32:27.569165+00:00",
+        "status": "REVIEW",
+        "evidence": "CareLevelCard.tsx, ChatFrame.tsx, SharePanel.tsx, app/page.tsx, app/episodes/[id]/page.tsx, docs/ui-screens.md; pnpm frozen install + build exit 0 (6 routes); pytest (py3.12) 33 passed; scripts.check 10 paths; browser QA live: EmergencyBanner focus + Benh vien Da khoa Trung tam Dia phuong (has_emergency=true), active share expires_at + lock ca 4 nut nhanh & 4 nut POST /triage/message -> unlock sau thu hoi, 0 console errors",
+        "approval": ""
+      }
+    ]
   }
 }

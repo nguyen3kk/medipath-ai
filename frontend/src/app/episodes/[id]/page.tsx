@@ -155,7 +155,12 @@ export default function EpisodeDetailPage() {
   const latest = sessions.length ? sessions[sessions.length - 1] : null;
 
   useEffect(() => {
-    if (!latest || (latest.level !== "pharmacist" && latest.level !== "doctor")) {
+    if (
+      !latest ||
+      (latest.level !== "pharmacist" &&
+        latest.level !== "doctor" &&
+        latest.level !== "emergency")
+    ) {
       return;
     }
     const controller = new AbortController();

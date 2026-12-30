@@ -69,6 +69,9 @@ export default function SharePanel({
     }
   }
 
+  const currentLinkMeta = link
+    ? persistedShares.find((s) => s.id === link.id) ?? null
+    : null;
   const activePersisted = persistedShares.filter(
     (s) => !s.revoked_at && (!link || s.id !== link.id),
   );
@@ -163,6 +166,13 @@ export default function SharePanel({
           </button>
         )}
       </div>
+
+      {link && currentLinkMeta && (
+        <p className="mt-2 text-xs font-medium text-teal-900">
+          Liên kết đang mở (ID: <code>{link.id.slice(0, 8)}</code>) · Hết hạn:{" "}
+          <code>{currentLinkMeta.expires_at.slice(0, 19).replace("T", " ")} UTC</code>
+        </p>
+      )}
 
       {/* Danh sách link khôi phục từ GET /episodes?include_details=true (không có token thô) */}
       {(activePersisted.length > 0 || revokedPersisted.length > 0) && (

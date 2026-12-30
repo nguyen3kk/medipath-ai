@@ -66,6 +66,7 @@ const API_CONVERSATION_CASES: Array<{
 export default function ChatFrame({
   apiOnline,
   hasConversationApi = false,
+  hasActiveShare = false,
   busy,
   onSyncToApi,
   onApiEpisodeCreated,
@@ -74,6 +75,7 @@ export default function ChatFrame({
 }: {
   apiOnline: boolean;
   hasConversationApi?: boolean;
+  hasActiveShare?: boolean;
   busy: boolean;
   onSyncToApi: (scenario: Scenario) => void;
   onApiEpisodeCreated?: (episode: TriageResponse) => void;
@@ -558,16 +560,26 @@ export default function ChatFrame({
         </p>
 
         {useLiveApi ? (
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-            {API_CONVERSATION_CASES.map((item) => {
-              const active = activeApiCase === item.caseId;
-              const isDanger = item.caseId === "alert";
-              return (
-                <button
-                  key={item.caseId}
-                  type="button"
-                  disabled={chatBusy || busy}
-                  onClick={() => startLiveApiCase(item.caseId)}
+          <>
+            {hasActiveShare && (
+              <p
+                role="status"
+                className="mb-2.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900"
+              >
+                Đang có liên kết chia sẻ chưa thu hồi ở đợt phía trên. Hãy thu
+                hồi liên kết trước khi mở đợt hội thoại API mới.
+              </p>
+            )}
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+              {API_CONVERSATION_CASES.map((item) => {
+                const active = activeApiCase === item.caseId;
+                const isDanger = item.caseId === "alert";
+                return (
+                  <button
+                    key={item.caseId}
+                    type="button"
+                    disabled={chatBusy || busy || hasActiveShare}
+                    onClick={() => startLiveApiCase(item.caseId)}
                   className={`rounded-xl border p-3 text-left transition ${
                     active
                       ? isDanger
@@ -596,7 +608,8 @@ export default function ChatFrame({
                 </button>
               );
             })}
-          </div>
+            </div>
+          </>
         ) : (
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {SIMULATION_SCENARIOS.map((item) => {

@@ -145,7 +145,9 @@ export default function CareLevelCard({
       ? providers.filter((p) => p.type === "pharmacy")
       : level === "doctor"
         ? providers.filter((p) => p.type === "clinic" || p.type === "hospital")
-        : [];
+        : level === "emergency"
+          ? providers.filter((p) => p.has_emergency)
+          : [];
 
   return (
     <div
@@ -175,13 +177,17 @@ export default function CareLevelCard({
         {theme.description}
       </p>
 
-      {(level === "pharmacist" || level === "doctor") && (
+      {(level === "pharmacist" ||
+        level === "doctor" ||
+        level === "emergency") && (
         <div className="mt-4 rounded-xl border border-slate-200/80 bg-white/90 p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-bold uppercase tracking-wide text-slate-700">
               {level === "pharmacist"
                 ? "Cơ sở nhà thuốc mẫu (GET /providers)"
-                : "Cơ sở phòng khám / bệnh viện mẫu (GET /providers)"}
+                : level === "doctor"
+                  ? "Cơ sở phòng khám / bệnh viện mẫu (GET /providers)"
+                  : "Cơ sở có tiếp nhận cấp cứu mẫu (GET /providers · tải độc lập, không chặn cảnh báo)"}
             </p>
             <SimulationBadge
               mode={providersSource}

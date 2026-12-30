@@ -1,23 +1,23 @@
-# Đặc tả giao diện, đối chiếu kế hoạch 6 tuần và biên bản kiểm thử — MediPath (`docs/ui-screens.md`)
+# Đặc tả giao diện, đối chiếu tài liệu repo và biên bản kiểm thử — MediPath (`docs/ui-screens.md`)
 
 **Người phụ trách:** P2 (Frontend & UX) — nhánh `feat/frontend-ui` · PR [#9](https://github.com/nguyen3kk/medipath-ai/pull/9)  
-**Đối chiếu hợp đồng:** P3 quản lý [`api-contract.md`](api-contract.md) (PR [#16](https://github.com/nguyen3kk/medipath-ai/pull/16), #12–#15) · P1 quản lý [`ai-triage-spec.md`](ai-triage-spec.md) (PR [#8](https://github.com/nguyen3kk/medipath-ai/pull/8), `96cf0f3`).
+**Nguồn chuẩn trên GitHub:** [`AGENTS.md`](../AGENTS.md), [`START_HERE.md`](../START_HERE.md), [`TASKS.md`](../TASKS.md) (Sprint 4 ngày), [`api-contract.md`](api-contract.md) (P3 — PR [#16](https://github.com/nguyen3kk/medipath-ai/pull/16)), [`ai-triage-spec.md`](ai-triage-spec.md) (P1 — PR [#8](https://github.com/nguyen3kk/medipath-ai/pull/8)), [`test-cases.md`](test-cases.md), [`submission.md`](submission.md) và bản đối chiếu 6 màn hình MVP tại [`docs/reference/ui-screens.md`](reference/ui-screens.md).
 
 > **Miễn trừ trách nhiệm cố định trên mọi màn hình:** *"MediPath chỉ hỗ trợ sàng lọc sơ bộ, không thay thế chẩn đoán hay đơn thuốc của bác sĩ."* Toàn bộ giao diện hiện chỉ dùng dữ liệu mô phỏng (synthetic), khóa nhập tự do, không hiển thị danh mục thuốc OTC và không thay thế quyết định chuyên môn.
 
 ---
 
-## 1. Đối chiếu Kế hoạch 6 Tuần (6 Màn hình MVP) vs Hiện trạng trên `feat/frontend-ui`
+## 1. Đối chiếu Lịch 4 Ngày (`TASKS.md`) & 6 Màn hình MVP (`docs/reference/ui-screens.md`)
 
-| Màn hình / Tuần kế hoạch 6 tuần | Route thực tế | Trạng thái FE | Phụ thuộc API / Giới hạn hiện tại |
-|---|---|---|---|
-| **01. Onboarding & Disclaimer** (Tuần 1) | `/` (`OnboardingCard`, `DisclaimerBanner`) | **Hoàn tất (`REVIEW`)** | Dùng hồ sơ demo cố định `Nguyễn Văn An (Hồ sơ Demo)`; lưu ý khẩn cấp luôn hiển thị không bị che |
-| **02. Hồ sơ sức khỏe nền** (Tuần 1 & 5) | `/profile` | **Hoàn tất UI mô phỏng (`REVIEW`)** | Đóng dấu `Fixture cục bộ` vì chưa có `GET/PUT /health-profile`; tách bạch `Có / Không / Chưa rõ`, cảnh báo đỏ dị ứng/thai kỳ, bất biến `health_profile_snapshot` |
-| **03. Chat sàng lọc & 4 thẻ phân luồng** (Tuần 2–3) | `/` (`ChatFrame`, `CareLevelCard`, `EmergencyBanner`, `Observations`) | **Hoàn tất & Tích hợp (`REVIEW`)** | Tự phát hiện `POST /triage/message` (PR #16 + #8) qua `/openapi.json`; fallback fixture rõ nhãn khi chạy với `main` (10 paths); ưu tiên banner đỏ tự focus; xử lý `503 unavailable` giữ `session_id` |
-| **04. Diễn tiến & Tái đánh giá** (Tuần 4) | `/episodes/[id]` & Timeline trên `/` | **Hoàn tất & Tích hợp (`REVIEW`)** | Khi backend hỗ trợ `Reassessment` (PR #16): mở nút `Đã đỡ` (`improved: true`), gửi `expected_seq` chặn lặp `409`, khôi phục timeline sau F5 qua `GET /episodes?include_details=true`. Khi chạy trên `main` cũ: tự khóa nút `Đã đỡ` |
-| **05. Hồ sơ đợt & Chia sẻ 24h / 410** (Tuần 5) | `/records` & `/share/[token]` | **Hoàn tất & Tích hợp (`REVIEW`)** | Lọc theo mức độ, xem số link đang mở & thu hồi sau F5 (không trả token thô), `HTTP 410` xóa sạch dữ liệu cũ, **chế độ in `@media print`** sạch. Chưa làm mã QR riêng & xuất PDF server-side |
-| **06. Bảng duyệt ca bác sĩ** (Tuần 5) | `/doctor` | **Đã khóa cổng quyền an toàn (`REVIEW`)** | Chờ API xác thực `GET /me` và `GET /doctor-reviews`; không cho nhập `doctor_id` thủ công, không rò rỉ ca bệnh |
-| **QA, Mobile & Tài liệu nộp bài** (Tuần 6) | `docs/ui-screens.md`, `HANDOFF.md` | **Hoàn tất (`REVIEW`)** | Đã kiểm thử live cả `main` (10 paths) lẫn tích hợp P1+P2+P3 (11 paths) ở `1280×800` & `360×800`. **Chưa tự quay file video MP4 / âm thanh** |
+| Màn hình MVP (theo repo GitHub) | Mốc Sprint (`TASKS.md`) | Route thực tế | Trạng thái FE | Phụ thuộc API / Giới hạn hiện tại |
+|---|---|---|---|---|
+| **01. Onboarding & Disclaimer** | Ngày 1 | `/` (`OnboardingCard`, `DisclaimerBanner`) | **Hoàn tất (`REVIEW`)** | Dùng hồ sơ demo cố định `Nguyễn Văn An (Hồ sơ Demo)`; lưu ý khẩn cấp luôn hiển thị không bị che |
+| **02. Hồ sơ sức khỏe nền** | Đối chiếu MVP | `/profile` | **Hoàn tất UI mô phỏng (`REVIEW`)** | Đóng dấu `Fixture cục bộ` vì chưa có `GET/PUT /health-profile`; tách bạch `Có / Không / Chưa rõ`, cảnh báo đỏ dị ứng/thai kỳ, bất biến `health_profile_snapshot` |
+| **03. Chat sàng lọc & 4 thẻ phân luồng** | Ngày 1–2 | `/` (`ChatFrame`, `CareLevelCard`, `EmergencyBanner`, `Observations`) | **Hoàn tất & Tích hợp (`REVIEW`)** | Tự phát hiện `POST /triage/message` (PR #16 + #8) qua `/openapi.json`; fallback fixture rõ nhãn khi chạy với `main` (10 paths); ưu tiên `EmergencyBanner` nhận focus tức thì, tải độc lập cơ sở `has_emergency = true` mà không chặn cảnh báo; khóa mở đợt API mới khi đang có link chưa thu hồi |
+| **04. Diễn tiến & Tái đánh giá** | Ngày 3 | `/episodes/[id]` & Timeline trên `/` | **Hoàn tất & Tích hợp (`REVIEW`)** | Khi backend hỗ trợ `Reassessment` (PR #16): mở nút `Đã đỡ` (`improved: true`), gửi `expected_seq` chặn lặp `409`, khôi phục timeline sau F5 qua `GET /episodes?include_details=true`. Khi chạy trên `main` cũ: tự khóa nút `Đã đỡ` |
+| **05. Hồ sơ đợt & Chia sẻ 24h / 410** | Ngày 3 | `/records` & `/share/[token]` | **Hoàn tất & Tích hợp (`REVIEW`)** | Lọc theo mức độ, xem số link đang mở & thu hồi sau F5 (không trả token thô), `HTTP 410` xóa sạch dữ liệu cũ, **chế độ in `@media print`** sạch. Chưa làm mã QR riêng & xuất PDF server-side |
+| **06. Bảng duyệt ca bác sĩ** | Đối chiếu MVP | `/doctor` | **Đã khóa cổng quyền an toàn (`REVIEW`)** | Chờ API xác thực `GET /me` và `GET /doctor-reviews`; không cho nhập `doctor_id` thủ công, không rò rỉ ca bệnh |
+| **QA, Mobile & Tài liệu nộp bài** | Ngày 4 | `docs/ui-screens.md`, `HANDOFF.md` | **Hoàn tất (`REVIEW`)** | Đã kiểm thử live cả `main` (10 paths) lẫn tích hợp P1+P2+P3 (11 paths) ở `1280×800` & `360×800`. **Chưa tự quay file video MP4 / âm thanh** |
 
 ---
 

@@ -142,7 +142,12 @@ export default function Page() {
   }, [probeHealth]);
 
   useEffect(() => {
-    if (!result || (result.level !== "pharmacist" && result.level !== "doctor")) {
+    if (
+      !result ||
+      (result.level !== "pharmacist" &&
+        result.level !== "doctor" &&
+        result.level !== "emergency")
+    ) {
       return;
     }
     const controller = new AbortController();
@@ -553,6 +558,7 @@ export default function Page() {
           <ChatFrame
             apiOnline={apiStatus === "online"}
             hasConversationApi={capabilities.hasConversationApi}
+            hasActiveShare={!!link}
             busy={busy}
             onSyncToApi={(scenario) => handleStart(scenario)}
             onApiEpisodeCreated={(episode) => {
