@@ -32,17 +32,29 @@
   "D1-AI-002": {
     "id": "D1-AI-002",
     "role": "AI",
-    "status": "TODO",
+    "status": "REVIEW",
     "title": "Chốt schema JSON 4 stage, tạo mẫu JSON và cập nhật docs/ai-triage-spec.md gửi P3/P2",
     "priority": "P0",
     "depends": "D1-AI-001",
-    "evidence": "",
+    "evidence": "ai/triage/schemas.py, ai/triage/stage_examples.json, ai/tests/test_schemas.py, docs/ai-triage-spec.md; pytest -> 64 passed; scripts.check -> 10 paths",
     "approval": "",
     "history": [
       {
         "utc": "2026-12-30T08:21:05.672608+00:00",
         "status": "TODO",
         "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:22:56.031003+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:23:22.500788+00:00",
+        "status": "REVIEW",
+        "evidence": "ai/triage/schemas.py, ai/triage/stage_examples.json, ai/tests/test_schemas.py, docs/ai-triage-spec.md; pytest -> 64 passed; scripts.check -> 10 paths",
         "approval": ""
       }
     ]

@@ -23,12 +23,12 @@ Agent ghi theo từng vai trò sau khi kiểm tra code. Phần bên dưới do s
 
 | Phạm vi | Tổng | TODO | IN_PROGRESS | BLOCKED | REVIEW | DONE | Đã nghiệm thu |
 |---|---|---|---|---|---|---|---|
-| Toàn bộ việc đã ghi | 5 | 4 | 0 | 0 | 1 | 0 | 0% |
-| Ngày 1 | 2 | 1 | 0 | 0 | 1 | 0 | 0% |
+| Toàn bộ việc đã ghi | 5 | 3 | 0 | 0 | 2 | 0 | 0% |
+| Ngày 1 | 2 | 0 | 0 | 0 | 2 | 0 | 0% |
 | Ngày 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
 | Ngày 3 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
 | Ngày 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
-| AI | 5 | 4 | 0 | 0 | 1 | 0 | 0% |
+| AI | 5 | 3 | 0 | 0 | 2 | 0 | 0% |
 | FE | 0 | 0 | 0 | 0 | 0 | 0 | — |
 | BE | 0 | 0 | 0 | 0 | 0 | 0 | — |
 
@@ -39,7 +39,7 @@ Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ 
 | ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
 |---|---|---|---|---|---|---|
 | D1-AI-001 | AI | Rà soát catalog, tách bộ kiểm tra cờ đỏ độc lập và test hồi quy TC04/phủ định | P0 | REVIEW | — | ai/safety/red_flags.py, ai/triage/catalog.py, ai/tests/test_red_flags.py; pytest ai/tests backend/tests scripts/test_tasks.py -> 53 passed; scripts.check -> 10 paths |
-| D1-AI-002 | AI | Chốt schema JSON 4 stage, tạo mẫu JSON và cập nhật docs/ai-triage-spec.md gửi P3/P2 | P0 | TODO | D1-AI-001 | — |
+| D1-AI-002 | AI | Chốt schema JSON 4 stage, tạo mẫu JSON và cập nhật docs/ai-triage-spec.md gửi P3/P2 | P0 | REVIEW | D1-AI-001 | ai/triage/schemas.py, ai/triage/stage_examples.json, ai/tests/test_schemas.py, docs/ai-triage-spec.md; pytest -> 64 passed; scripts.check -> 10 paths |
 
 ### Ngày 2
 
