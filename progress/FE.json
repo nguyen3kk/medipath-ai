@@ -92,17 +92,29 @@
   "D3-FE-001": {
     "id": "D3-FE-001",
     "role": "FE",
-    "status": "TODO",
+    "status": "REVIEW",
     "title": "Hoàn thiện lịch sử GET /episodes, timeline tái đánh giá Chưa đỡ, SBAR, tiếp nhận giả lập và vòng đời link chia sẻ 410",
     "priority": "P0",
     "depends": "D2-FE-001",
-    "evidence": "",
+    "evidence": "frontend/src/components/EpisodeTimeline.tsx, SharePanel.tsx, History.tsx, app/share/[token]/page.tsx, app/page.tsx; pnpm --dir frontend build exit 0 (routes / and /share/[token])",
     "approval": "",
     "history": [
       {
         "utc": "2026-12-30T08:30:12.966914+00:00",
         "status": "TODO",
         "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:39:09.848105+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:39:48.689000+00:00",
+        "status": "REVIEW",
+        "evidence": "frontend/src/components/EpisodeTimeline.tsx, SharePanel.tsx, History.tsx, app/share/[token]/page.tsx, app/page.tsx; pnpm --dir frontend build exit 0 (routes / and /share/[token])",
         "approval": ""
       }
     ]

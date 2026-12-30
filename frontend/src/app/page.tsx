@@ -4,9 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import CareLevelCard from "../components/CareLevelCard";
 import ChatFrame from "../components/ChatFrame";
 import EmergencyBanner from "../components/EmergencyBanner";
+import EpisodeTimeline from "../components/EpisodeTimeline";
 import History from "../components/History";
-import Observations from "../components/Observations";
 import OnboardingCard from "../components/OnboardingCard";
+import SharePanel from "../components/SharePanel";
 import {
   DisclaimerBanner,
   EmptyState,
@@ -15,13 +16,11 @@ import {
   SimulationBadge,
 } from "../components/StatusViews";
 import {
-  API_BASE_URL,
   checkHealth,
   createEpisodeShare,
   fetchProviders,
   formatApiError,
   isAbortError,
-  maskSharePath,
   reassessTriage,
   revokeEpisodeShare,
   simulateDoctorReview,
@@ -29,6 +28,7 @@ import {
 } from "../services/api";
 import { FIXTURE_PROVIDERS } from "../services/fixtures";
 import {
+  ApiClientError,
   CARE_LEVEL_LABELS,
   type ProviderItem,
   SCENARIO_LABELS,
@@ -44,12 +44,18 @@ export default function Page() {
     "checking",
   );
   const [acknowledged, setAcknowledged] = useState(false);
-  const [result, setResult] = useState<TriageResponse | null>(null);
+  const [sessions, setSessions] = useState<TriageResponse[]>([]);
   const [link, setLink] = useState<ShareLinkCreated | null>(null);
+  const [revokedPath, setRevokedPath] = useState<string | null>(null);
+  const [reviewState, setReviewState] = useState<"idle" | "done" | "conflict">(
+    "idle",
+  );
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [errorKind, setErrorKind] = useState<string | null>(null);
   const [historyRevision, setHistoryRevision] = useState("");
+  const [historyRefreshTrigger, setHistoryRefreshTrigger] = useState(0);
   const [emergencyTrigger, setEmergencyTrigger] = useState("");
   const [chatEmergency, setChatEmergency] = useState<{
     redFlags: string[];
@@ -66,6 +72,9 @@ export default function Page() {
     "api",
   );
   const inFlightRef = useRef(false);
+
+  const result = sessions.length ? sessions[sessions.length - 1] : null;
+  const id = result?.episode_id;
 
   const probeHealth = useCallback((signal?: AbortSignal) => {
     setApiStatus("checking");
@@ -114,7 +123,12 @@ export default function Page() {
     return () => controller.abort();
   }, [result?.episode_id, result?.seq, result?.level, loadProviders]);
 
-  const id = result?.episode_id;
+  function refreshHistoryAndJump() {
+    setHistoryRefreshTrigger((n) => n + 1);
+    document
+      .getElementById("episode-history")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   async function handleStart(scenario: Scenario) {
     if (inFlightRef.current) return;
@@ -122,19 +136,28 @@ export default function Page() {
     setBusy(true);
     setNotice("");
     setErrorMessage("");
+    setErrorKind(null);
     setChatEmergency(null);
+    setRevokedPath(null);
+    setReviewState("idle");
     try {
       const data = await startTriage(scenario);
       setApiStatus("online");
-      setResult(data);
+      setSessions([data]);
       setHistoryRevision(`${data.episode_id}:${data.seq}`);
       if (data.level === "emergency") {
         setEmergencyTrigger(`api-${data.episode_id}-${data.seq}-${Date.now()}`);
       }
-      setNotice("Đã tạo đợt mô phỏng mới trên API.");
+      setNotice(`Đã tạo đợt ${data.episode_id.slice(0, 8)} · phiên ${data.seq}.`);
     } catch (err) {
       // Lỗi lượt mới: xóa kết quả cũ, không mặc định màu xanh
-      setResult(null);
+      setSessions([]);
+      if (err instanceof ApiClientError) {
+        setErrorKind(err.kind);
+        if (err.kind === "network") setApiStatus("offline");
+      } else {
+        setErrorKind("server");
+      }
       setErrorMessage(formatApiError(err));
     } finally {
       inFlightRef.current = false;
@@ -142,22 +165,37 @@ export default function Page() {
     }
   }
 
-  async function handleReassess() {
-    if (!id || inFlightRef.current) return;
+  async function handleReassess(scenario: Scenario) {
+    if (!id || !result || inFlightRef.current) return;
     inFlightRef.current = true;
     setBusy(true);
     setNotice("");
     setErrorMessage("");
+    setErrorKind(null);
     try {
-      const data = await reassessTriage(id, "home");
+      const data = await reassessTriage(id, scenario);
       setApiStatus("online");
-      setResult(data);
+      if (data.episode_id !== id || data.seq <= result.seq) {
+        throw new ApiClientError(
+          null,
+          "server",
+          "Phản hồi tái đánh giá không khớp mã đợt hoặc số phiên seq chưa tăng. Hãy tải lại lịch sử đợt để kiểm tra.",
+        );
+      }
+      setSessions((prev) => [...prev, data]);
+      setReviewState("idle");
       setHistoryRevision(`${data.episode_id}:${data.seq}`);
       if (data.level === "emergency") {
         setEmergencyTrigger(`api-${data.episode_id}-${data.seq}-${Date.now()}`);
       }
-      setNotice("Đã tái đánh giá “Chưa đỡ” trong cùng mã đợt.");
+      setNotice(
+        `Đã tái đánh giá “Chưa đỡ” trong cùng đợt ${data.episode_id.slice(0, 8)} → phiên ${data.seq} (${CARE_LEVEL_LABELS[data.level]}).`,
+      );
     } catch (err) {
+      if (err instanceof ApiClientError) {
+        setErrorKind(err.kind);
+        if (err.kind === "network") setApiStatus("offline");
+      }
       setErrorMessage(formatApiError(err));
     } finally {
       inFlightRef.current = false;
@@ -171,10 +209,17 @@ export default function Page() {
     setBusy(true);
     setNotice("");
     setErrorMessage("");
+    setErrorKind(null);
     try {
       await simulateDoctorReview(id);
-      setNotice("Đã lưu phản hồi bác sĩ giả lập.");
+      setReviewState("done");
+      setNotice("Đã lưu phản hồi bác sĩ giả lập (demo_received).");
     } catch (err) {
+      if (err instanceof ApiClientError && err.status === 409) {
+        setReviewState("conflict");
+      } else if (err instanceof ApiClientError && err.status === 404) {
+        setHistoryRefreshTrigger((n) => n + 1);
+      }
       setErrorMessage(formatApiError(err));
     } finally {
       inFlightRef.current = false;
@@ -188,10 +233,12 @@ export default function Page() {
     setBusy(true);
     setNotice("");
     setErrorMessage("");
+    setErrorKind(null);
     try {
       const data = await createEpisodeShare(id);
       setLink(data);
-      setNotice("Đã tạo liên kết chia sẻ 24 giờ.");
+      setRevokedPath(null);
+      setNotice("Đã tạo liên kết chia sẻ 24 giờ (token đã được che trên giao diện).");
     } catch (err) {
       setErrorMessage(formatApiError(err));
     } finally {
@@ -202,14 +249,19 @@ export default function Page() {
 
   async function handleRevokeShare() {
     if (!link || inFlightRef.current) return;
+    const oldPath = link.path;
     inFlightRef.current = true;
     setBusy(true);
     setNotice("");
     setErrorMessage("");
+    setErrorKind(null);
     try {
       await revokeEpisodeShare(link.id);
       setLink(null);
-      setNotice("Đã thu hồi liên kết chia sẻ.");
+      setRevokedPath(oldPath);
+      setNotice(
+        "Đã thu hồi liên kết chia sẻ. Bạn có thể bấm kiểm tra lại để xác minh HTTP 410 hoặc mở đợt mới.",
+      );
     } catch (err) {
       setErrorMessage(formatApiError(err));
     } finally {
@@ -311,6 +363,17 @@ export default function Page() {
                 message={errorMessage}
                 onRetry={() => probeHealth()}
                 retryLabel="Kiểm tra lại /health"
+                extraAction={
+                  errorKind === "network" || errorKind === "not_found" ? (
+                    <button
+                      type="button"
+                      onClick={refreshHistoryAndJump}
+                      className="rounded-lg border border-teal-400 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-950 hover:bg-teal-100"
+                    >
+                      Kiểm tra lịch sử đợt (GET /episodes)
+                    </button>
+                  ) : undefined
+                }
               />
             </div>
           )}
@@ -322,7 +385,7 @@ export default function Page() {
                   ĐỢT {id?.slice(0, 8)} · PHIÊN {result.seq}
                 </small>
                 <span className="text-xs text-slate-500">
-                  Mã phiên hiện tại được lưu tại API
+                  Trình tự phiên lưu cục bộ từ API thực
                 </span>
               </div>
 
@@ -334,75 +397,28 @@ export default function Page() {
                 providersSource={providersSource}
               />
 
-              <Observations values={result.observations} />
+              <EpisodeTimeline
+                sessions={sessions}
+                busy={busy}
+                reviewState={reviewState}
+                onReassessHome={() => handleReassess("home")}
+                onReassessAlert={() => handleReassess("alert")}
+                onSimulateReview={handleReview}
+              />
 
-              {result.sbar && (
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm break-words">
-                  <p className="font-bold text-slate-900">SBAR giả lập</p>
-                  {Object.entries(result.sbar).map(([k, v]) => (
-                    <p key={k} className="mt-1">
-                      <b>{k}</b> · {v}
-                    </p>
-                  ))}
-                </div>
-              )}
-
-              <div className="flex flex-wrap gap-2.5">
-                {result.level !== "emergency" && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={handleReassess}
-                    className="rounded-xl border border-teal-300 bg-white px-4 py-2.5 text-sm font-semibold text-teal-950 hover:bg-teal-50"
-                  >
-                    Chưa đỡ · Tái đánh giá
-                  </button>
-                )}
-                {result.sbar && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={handleReview}
-                    className="rounded-xl border border-orange-300 bg-orange-50 px-4 py-2.5 text-sm font-semibold text-orange-900 hover:bg-orange-100"
-                  >
-                    Mô phỏng bác sĩ tiếp nhận
-                  </button>
-                )}
-                {link ? (
-                  <>
-                    <a
-                      href={API_BASE_URL + link.path}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-xl border border-teal-300 bg-teal-50 px-4 py-2.5 text-sm font-semibold text-teal-950 hover:bg-teal-100"
-                    >
-                      Xem JSON chia sẻ ({maskSharePath(link.path)})
-                    </a>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={handleRevokeShare}
-                      className="rounded-xl border border-red-300 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-900 hover:bg-red-100"
-                    >
-                      Thu hồi để mở đợt mới
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={handleCreateShare}
-                    className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-100"
-                  >
-                    Tạo link 24 giờ
-                  </button>
-                )}
-              </div>
+              <SharePanel
+                episodeId={result.episode_id}
+                link={link}
+                revokedPath={revokedPath}
+                busy={busy}
+                onCreateShare={handleCreateShare}
+                onRevokeShare={handleRevokeShare}
+              />
             </div>
           ) : !busy && !errorMessage ? (
             <EmptyState
               title="Chưa có phiên phân luồng nào đang mở"
-              description="Thử bấm “Tự chăm sóc”, sau đó chọn “Chưa đỡ · Tái đánh giá” để xem phiếu bàn giao SBAR."
+              description="Thử bấm “Tự chăm sóc”, sau đó chọn “Chưa đỡ · Tái đánh giá” để xem timeline cùng mã đợt và phiếu bàn giao SBAR."
             />
           ) : null}
 
@@ -421,17 +437,19 @@ export default function Page() {
           onUnavailableChange={(active) => {
             if (active) {
               // Yêu cầu an toàn: khi unavailable, xóa kết quả cũ
-              setResult(null);
+              setSessions([]);
               setErrorMessage("");
+              setErrorKind(null);
               setNotice("");
             }
           }}
         />
 
         <History
-          api={API_BASE_URL}
           labels={CARE_LEVEL_LABELS}
           revision={historyRevision}
+          activeEpisodeId={id ?? null}
+          refreshTrigger={historyRefreshTrigger}
         />
       </main>
     </div>

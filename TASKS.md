@@ -23,13 +23,13 @@ Agent ghi theo từng vai trò sau khi kiểm tra code. Phần bên dưới do s
 
 | Phạm vi | Tổng | TODO | IN_PROGRESS | BLOCKED | REVIEW | DONE | Đã nghiệm thu |
 |---|---|---|---|---|---|---|---|
-| Toàn bộ việc đã ghi | 5 | 2 | 0 | 0 | 3 | 0 | 0% |
+| Toàn bộ việc đã ghi | 5 | 1 | 0 | 0 | 4 | 0 | 0% |
 | Ngày 1 | 2 | 0 | 0 | 0 | 2 | 0 | 0% |
 | Ngày 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
-| Ngày 3 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
+| Ngày 3 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
 | Ngày 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
 | AI | 0 | 0 | 0 | 0 | 0 | 0 | — |
-| FE | 5 | 2 | 0 | 0 | 3 | 0 | 0% |
+| FE | 5 | 1 | 0 | 0 | 4 | 0 | 0% |
 | BE | 0 | 0 | 0 | 0 | 0 | 0 | — |
 
 Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ đủ ba nhánh thì không dùng để báo cáo tiến độ chung.
@@ -51,7 +51,7 @@ Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ 
 
 | ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
 |---|---|---|---|---|---|---|
-| D3-FE-001 | FE | Hoàn thiện lịch sử GET /episodes, timeline tái đánh giá Chưa đỡ, SBAR, tiếp nhận giả lập và vòng đời link chia sẻ 410 | P0 | TODO | D2-FE-001 | — |
+| D3-FE-001 | FE | Hoàn thiện lịch sử GET /episodes, timeline tái đánh giá Chưa đỡ, SBAR, tiếp nhận giả lập và vòng đời link chia sẻ 410 | P0 | REVIEW | D2-FE-001 | frontend/src/components/EpisodeTimeline.tsx, SharePanel.tsx, History.tsx, app/share/[token]/page.tsx, app/page.tsx; pnpm --dir frontend build exit 0 (routes / and /share/[token]) |
 
 ### Ngày 4
 
