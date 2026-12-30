@@ -1,8 +1,10 @@
 """Validate the supplied reference data. Never return medication suggestions."""
 
 from pathlib import Path
-import json, re, unicodedata
+import json
 from functools import lru_cache
+
+from ai.safety.red_flags import match_red_flag_ids
 
 
 @lru_cache
@@ -30,21 +32,5 @@ def load():
 
 
 def fixture_flags(text):
-    """Synthetic fixtures only. Recognizes a limited set of explicit denials."""
-
-    def norm(x):
-        return re.sub(r"\s+", " ", unicodedata.normalize("NFC", x).lower()).replace(
-            "đau tức ngực", "đau ngực"
-        )
-
-    s = norm(text)
-    # Only mask explicit denials in known demo phrases. Never drop "không thở được".
-    s = re.sub(r"\b(?:không|chưa) (?:bị |có )?(?:đau ngực|khó thở)\b", " [denied] ", s)
-    out = []
-    for rule in load()[1]:
-        keys = rule["match_all_keywords"]
-        if any(norm(p) in s for p in rule["match_any_phrases"]) or (
-            keys and all(norm(k) in s for k in keys)
-        ):
-            out.append(rule["id"])
-    return out
+    """Delegate to the standalone deterministic red-flag checker."""
+    return match_red_flag_ids(text, rules=load()[1])
