@@ -23,13 +23,13 @@ Agent ghi theo từng vai trò sau khi kiểm tra code. Phần bên dưới do s
 
 | Phạm vi | Tổng | TODO | IN_PROGRESS | BLOCKED | REVIEW | DONE | Đã nghiệm thu |
 |---|---|---|---|---|---|---|---|
-| Toàn bộ việc đã ghi | 5 | 1 | 0 | 0 | 4 | 0 | 0% |
+| Toàn bộ việc đã ghi | 5 | 0 | 0 | 0 | 5 | 0 | 0% |
 | Ngày 1 | 2 | 0 | 0 | 0 | 2 | 0 | 0% |
 | Ngày 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
 | Ngày 3 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
-| Ngày 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
+| Ngày 4 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
 | AI | 0 | 0 | 0 | 0 | 0 | 0 | — |
-| FE | 5 | 1 | 0 | 0 | 4 | 0 | 0% |
+| FE | 5 | 0 | 0 | 0 | 5 | 0 | 0% |
 | BE | 0 | 0 | 0 | 0 | 0 | 0 | — |
 
 Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ đủ ba nhánh thì không dùng để báo cáo tiến độ chung.
@@ -57,4 +57,4 @@ Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ 
 
 | ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
 |---|---|---|---|---|---|---|
-| D4-FE-001 | FE | Kiểm thử trình duyệt 360px/1280px, bàn phím, mất mạng, 3 kịch bản demo và cập nhật tài liệu bàn giao docs/ui-screens.md | P0 | TODO | D3-FE-001 | — |
+| D4-FE-001 | FE | Kiểm thử trình duyệt 360px/1280px, bàn phím, mất mạng, 3 kịch bản demo và cập nhật tài liệu bàn giao docs/ui-screens.md | P0 | REVIEW | D3-FE-001 | docs/ui-screens.md; browser QA live 1280x800/360x800/keyboard/TC01-TC06/HTTP410/unavailable/offline: 0 console errors; pnpm frozen install + build exit 0; pytest (py3.12) 33 passed; scripts.check 10 paths; chua quay MP4 video |

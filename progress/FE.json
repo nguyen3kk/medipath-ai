@@ -122,17 +122,29 @@
   "D4-FE-001": {
     "id": "D4-FE-001",
     "role": "FE",
-    "status": "TODO",
+    "status": "REVIEW",
     "title": "Kiểm thử trình duyệt 360px/1280px, bàn phím, mất mạng, 3 kịch bản demo và cập nhật tài liệu bàn giao docs/ui-screens.md",
     "priority": "P0",
     "depends": "D3-FE-001",
-    "evidence": "",
+    "evidence": "docs/ui-screens.md; browser QA live 1280x800/360x800/keyboard/TC01-TC06/HTTP410/unavailable/offline: 0 console errors; pnpm frozen install + build exit 0; pytest (py3.12) 33 passed; scripts.check 10 paths; chua quay MP4 video",
     "approval": "",
     "history": [
       {
         "utc": "2026-12-30T08:30:13.219338+00:00",
         "status": "TODO",
         "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:40:25.325053+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:44:09.274261+00:00",
+        "status": "REVIEW",
+        "evidence": "docs/ui-screens.md; browser QA live 1280x800/360x800/keyboard/TC01-TC06/HTTP410/unavailable/offline: 0 console errors; pnpm frozen install + build exit 0; pytest (py3.12) 33 passed; scripts.check 10 paths; chua quay MP4 video",
         "approval": ""
       }
     ]
