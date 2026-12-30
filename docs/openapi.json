@@ -105,12 +105,34 @@
       "get": {
         "summary": "Episodes",
         "operationId": "episodes_episodes_get",
+        "parameters": [
+          {
+            "name": "include_details",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Details"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -173,7 +195,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Input"
+                "$ref": "#/components/schemas/Reassessment"
               }
             }
           }
@@ -426,6 +448,43 @@
           "case"
         ],
         "title": "Message"
+      },
+      "Reassessment": {
+        "properties": {
+          "case": {
+            "type": "string",
+            "enum": [
+              "home",
+              "pharmacy",
+              "handoff",
+              "alert"
+            ],
+            "title": "Case"
+          },
+          "improved": {
+            "type": "boolean",
+            "title": "Improved",
+            "default": false
+          },
+          "expected_seq": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Seq"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "case"
+        ],
+        "title": "Reassessment"
       },
       "Reply": {
         "properties": {

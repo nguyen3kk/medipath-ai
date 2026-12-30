@@ -324,3 +324,16 @@ Bốn ví dụ đầu ra adapter (HTTP 200 thêm assessment_id (null nếu đang
 200 cho ba trạng thái đầu. 503 unavailable nếu adapter lỗi, không ghi đánh giá.
 422 sai schema, 404 phiên không thuộc tài khoản mẫu, 409 phiên đã chốt hoặc sai ca.
 Cần ai/ từ PR #8 để chạy hội thoại. Khi thiếu adapter, trả 503 unavailable cho ca thường. Ca alert vẫn trả emergency ngay cả khi thiếu adapter. Với handoff, gửi tiếp answer là present, absent hoặc unknown cho câu hỏi mẫu. Tối đa 5 lượt. Không gửi mã người dùng hay văn bản tự do. Khi 503, giữ phiên trước và không ghi nhận lượt thất bại. /triage/start vẫn chạy độc lập.
+
+## 6. Diễn tiến mô phỏng sau 48 giờ
+
+POST /triage/{eid}/reassess nhận `{"case":"home","improved":true,"expected_seq":1}`.
+Nếu bỏ improved, API giữ luồng chưa đỡ cũ. Báo đã đỡ giữ mức và SBAR gần nhất,
+riêng alert luôn ưu tiên emergency. Phản hồi thêm improved. Mỗi lần ghi tạo phiên
+và snapshot mới trong cùng đợt. Gửi expected_seq bằng seq gần nhất để từ chối
+gửi lại với 409. Nếu bỏ trường này, mỗi yêu cầu được tính là một lượt mới.
+
+GET /episodes?include_details=true thêm history (seq, assessment_id, level,
+sbar, improved null ở lượt đầu) và shares (id, expires_at, revoked_at) cho chủ
+đợt mẫu. Không trả lại token. Có thể thu hồi bằng id sau khi tải lại trang.
+Tiếp nhận và thu hồi lặp giữ mốc thời gian đầu tiên.

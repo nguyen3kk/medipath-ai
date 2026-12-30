@@ -62,17 +62,29 @@
   "D3-BE-001": {
     "id": "D3-BE-001",
     "role": "BE",
-    "status": "TODO",
+    "status": "REVIEW",
     "title": "Bảo vệ tái đánh giá, SBAR, chia sẻ và phản hồi lặp",
     "priority": "P0",
     "depends": "",
-    "evidence": "",
+    "evidence": "uv pytest 44 đạt, tích hợp P1 114 đạt, Docker PostgreSQL 17 backend 22 đạt (test phiên chat và bootstrap dùng SQLite riêng), scripts.export/check 11 paths. P2 cần gửi expected_seq để chặn lặp, chưa kiểm thử đồng thời.",
     "approval": "",
     "history": [
       {
         "utc": "2026-12-30T08:25:17.607057+00:00",
         "status": "TODO",
         "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:40:48.876075+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:42:27.184538+00:00",
+        "status": "REVIEW",
+        "evidence": "uv pytest 44 đạt, tích hợp P1 114 đạt, Docker PostgreSQL 17 backend 22 đạt (test phiên chat và bootstrap dùng SQLite riêng), scripts.export/check 11 paths. P2 cần gửi expected_seq để chặn lặp, chưa kiểm thử đồng thời.",
         "approval": ""
       }
     ]
