@@ -1,0 +1,138 @@
+import os
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, select
+from backend.app import main
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    url = os.getenv("TEST_DATABASE_URL") or f"sqlite:///{tmp_path}/test.db"
+    monkeypatch.setattr(main, "engine", create_engine(url))
+    with TestClient(main.app) as c:
+        yield c
+
+
+@pytest.mark.parametrize(
+    "case,level",
+    [
+        ("home", "self_care"),
+        ("pharmacy", "pharmacist"),
+        ("alert", "emergency"),
+        ("handoff", "doctor"),
+    ],
+)
+def test_routes(client, case, level):
+    a = client.post("/triage/start", json={"case": case}).json()
+    assert a["level"] == level
+    with main.engine.connect() as c:
+        assert set(
+            c.scalars(
+                select(main.symptoms.c.presence).where(
+                    main.symptoms.c.session_id == a["session_id"]
+                )
+            )
+        ) == {"absent", "unknown", "present"}
+
+
+def test_followup(client):
+    e = client.post("/triage/start", json={"case": "home"}).json()["episode_id"]
+    assert client.post(f"/episodes/{e}/review").status_code == 409
+    a = client.post(f"/triage/{e}/reassess", json={"case": "home"}).json()
+    assert (
+        a["seq"] == 2 and a["episode_id"] == e and a["level"] == "doctor" and a["sbar"]
+    )
+    assert client.post(f"/episodes/{e}/review").json()["decision"] == "demo_received"
+    share = client.post(f"/episodes/{e}/shares").json()
+    assert len(client.get(share["path"]).json()["history"]) == 2
+    assert client.delete("/shares/" + share["id"]).status_code == 204
+    assert client.get(share["path"]).status_code == 410
+
+
+def test_override(client):
+    e = client.post("/triage/start", json={"case": "home"}).json()["episode_id"]
+    for case in ["alert", "home"]:
+        assert (
+            client.post(f"/triage/{e}/reassess", json={"case": case}).json()["level"]
+            == "emergency"
+        )
+
+
+def test_isolation(client):
+    assert client.get("/health").status_code == 200
+    assert (
+        client.post(
+            "/triage/start", json={"case": "home", "patient": "test"}
+        ).status_code
+        == 422
+    )
+    assert client.post("/episodes/missing/shares").status_code == 404
+
+
+def test_expiry(client, monkeypatch):
+    e = client.post("/triage/start", json={"case": "home"}).json()["episode_id"]
+    s = client.post(f"/episodes/{e}/shares").json()
+    with main.engine.connect() as c:
+        assert c.scalar(
+            select(main.shares.c.token_hash).where(main.shares.c.id == s["id"])
+        ) == main.digest(s["path"].split("/")[-1])
+    now = main.time.time()
+    monkeypatch.setattr(main.time, "time", lambda: now + 86401)
+    assert client.get(s["path"]).status_code == 410
+
+
+def test_catalog(client):
+    assert client.get("/knowledge/summary").json() == dict(
+        conditions=5, rules=5, groups=5, clinical_use=False
+    )
+    assert len(client.get("/providers").json()) == 3
+    assert (
+        "RF_CHEST_PAIN_CARDIAC"
+        in client.post("/triage/start", json={"case": "alert"}).json()["red_flags"]
+    )
+    from ai.triage.catalog import fixture_flags
+
+    assert not fixture_flags("demo")
+
+
+def test_history_owned(client):
+    initial = client.get("/episodes").json()
+    with main.engine.begin() as c:
+        c.execute(
+            main.t["episodes"]
+            .insert()
+            .values(
+                id=main.uid(),
+                user_id="22222222-2222-2222-2222-222222222222",
+                title="other",
+                chief_complaint="demo",
+            )
+        )
+    assert client.get("/episodes").json() == initial
+    e = client.post("/triage/start", json={"case": "home"}).json()["episode_id"]
+    client.post(f"/triage/{e}/reassess", json={"case": "home"})
+    assert {
+        "episode_id": e,
+        "session_count": 2,
+        "latest_level": "doctor",
+    } in client.get("/episodes").json()
+
+
+def test_tables(client):
+    assert len(main.t) == 14
+    e = client.post("/triage/start", json={"case": "home"}).json()["episode_id"]
+    a = client.post(f"/triage/{e}/reassess", json={"case": "home"}).json()
+    client.post(f"/episodes/{e}/review")
+    with main.engine.connect() as c:
+        for table, key, val in [
+            ("care_actions", "assessment_id", a["assessment_id"]),
+            ("follow_up_logs", "episode_id", e),
+            ("messages", "session_id", a["session_id"]),
+        ]:
+            t = main.t[table]
+            assert c.scalar(select(t.c.id).where(t.c[key] == val))
+        r = main.t["doctor_reviews"]
+        assert (
+            c.scalar(select(r.c.status).where(r.c.assessment_id == a["assessment_id"]))
+            == "completed"
+        )

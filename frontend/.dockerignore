@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.venv/
+.next/
+__pycache__/
+*.pyc
+*.log
+.pytest_cache/
+coverage/
+.DS_Store
+
+*.db
+*.tsbuildinfo
+.git/

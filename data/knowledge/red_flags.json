@@ -1,0 +1,76 @@
+{
+  "version": "1.0.0",
+  "description": "Luật cứng (Deterministic Rule Engine) chạy TRƯỚC LLM. Nếu khớp bất kỳ rule nào -> dừng hỏi đáp và trả về care_level = emergency ngay lập tức.",
+  "rules": [
+    {
+      "id": "RF_CHEST_PAIN_CARDIAC",
+      "category": "Tim mạch",
+      "match_any_phrases": [
+        "đau tức ngực lan tay trái",
+        "đau ngực dữ dội",
+        "bóp nghẹt ngực",
+        "đau ngực kèm khó thở",
+        "đau ngực vã mồ hôi"
+      ],
+      "match_all_keywords": [
+        "đau ngực",
+        "khó thở"
+      ],
+      "action_message": "Có dấu hiệu cảnh báo tim mạch cấp tính. Hãy gọi cấp cứu 115 hoặc đến ngay khoa cấp cứu gần nhất, không tự lái xe."
+    },
+    {
+      "id": "RF_SEVERE_DYSPNEA",
+      "category": "Hô hấp",
+      "match_any_phrases": [
+        "không thở được",
+        "khó thở dữ dội",
+        "tím tái môi",
+        "thở rít",
+        "hụt hơi không nói thành câu"
+      ],
+      "match_all_keywords": [],
+      "action_message": "Dấu hiệu suy hô hấp cấp. Cần gọi cấp cứu 115 hoặc đến cơ sở y tế có cấp cứu ngay lập tức."
+    },
+    {
+      "id": "RF_NEUROLOGICAL",
+      "category": "Thần kinh / Đột quỵ",
+      "match_any_phrases": [
+        "méo miệng",
+        "nói ngọng đột ngột",
+        "yếu liệt nửa người",
+        "co giật",
+        "lơ mơ",
+        "ngất xỉu không tỉnh"
+      ],
+      "match_all_keywords": [],
+      "action_message": "Có dấu hiệu cảnh báo thần kinh/đột quỵ cấp tính (thời gian vàng cấp cứu). Gọi 115 ngay lập tức."
+    },
+    {
+      "id": "RF_BLEEDING_DENGUE_SHOCK",
+      "category": "Xuất huyết / Sốc",
+      "match_any_phrases": [
+        "nôn ra máu",
+        "ho ra máu",
+        "đi ngoài phân đen",
+        "chảy máu không cầm",
+        "sốt cao kèm lừ đừ tay chân lạnh"
+      ],
+      "match_all_keywords": [],
+      "action_message": "Dấu hiệu xuất huyết hoặc sốc nguy hiểm. Cần đưa người bệnh tới khoa cấp cứu bệnh viện ngay lập tức."
+    },
+    {
+      "id": "RF_ACUTE_ABDOMEN",
+      "category": "Ngoại khoa ổ bụng",
+      "match_any_phrases": [
+        "đau bụng dữ dội vùng dưới bên phải",
+        "đau hố chậu phải dữ dội",
+        "bụng cứng như gỗ"
+      ],
+      "match_all_keywords": [
+        "đau hố chậu phải",
+        "sốt"
+      ],
+      "action_message": "Nghi ngờ cấp cứu ngoại khoa ổ bụng. Không tự uống thuốc giảm đau, hãy đến bệnh viện có cấp cứu ngay."
+    }
+  ]
+}

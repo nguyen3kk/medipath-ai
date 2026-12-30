@@ -1,0 +1,112 @@
+{
+  "version": "1.0.0",
+  "disclaimer": "Chỉ là gợi ý nhóm thuốc hỗ trợ không kê đơn (OTC) phổ biến; người bệnh cần đọc kỹ hướng dẫn hoặc hỏi dược sĩ về liều dùng theo cân nặng/tuổi.",
+  "groups": [
+    {
+      "id": "otc_paracetamol",
+      "group_name": "Nhóm hạ sốt, giảm đau chứa Paracetamol (Acetaminophen)",
+      "active_ingredients": [
+        "paracetamol",
+        "acetaminophen"
+      ],
+      "indications": [
+        "sốt",
+        "đau đầu",
+        "đau mỏi người"
+      ],
+      "contraindications": {
+        "allergies": [
+          "paracetamol",
+          "acetaminophen"
+        ],
+        "chronic_conditions": [
+          "suy_gan_nang",
+          "benh_gan_man"
+        ],
+        "avoid_in_pregnancy": false
+      },
+      "safety_note": "Không dùng quá tổng liều tối đa trong ngày và không dùng đồng thời nhiều thuốc cảm cúm cùng chứa Paracetamol."
+    },
+    {
+      "id": "otc_oresol",
+      "group_name": "Dung dịch bù nước và điện giải đường uống (Oresol)",
+      "active_ingredients": [
+        "oral_rehydration_salts"
+      ],
+      "indications": [
+        "sốt cao",
+        "mất nước",
+        "tiêu chảy nhẹ",
+        "nôn ít"
+      ],
+      "contraindications": {
+        "allergies": [],
+        "chronic_conditions": [
+          "suy_than_nang"
+        ],
+        "avoid_in_pregnancy": false
+      },
+      "safety_note": "Pha đúng tỷ lệ nước theo hướng dẫn trên gói, uống từng ngụm nhỏ."
+    },
+    {
+      "id": "otc_saline_nasal",
+      "group_name": "Nước muối sinh lý NaCl 0.9% rửa mũi / súc họng",
+      "active_ingredients": [
+        "sodium_chloride_0.9"
+      ],
+      "indications": [
+        "sổ mũi",
+        "ngạt mũi",
+        "đau họng nhẹ"
+      ],
+      "contraindications": {
+        "allergies": [],
+        "chronic_conditions": [],
+        "avoid_in_pregnancy": false
+      },
+      "safety_note": "An toàn cho đa số đối tượng, hỗ trợ làm sạch đường thở trên."
+    },
+    {
+      "id": "otc_throat_lozenge",
+      "group_name": "Viên ngậm thảo dược làm dịu họng",
+      "active_ingredients": [
+        "herbal_lozenge"
+      ],
+      "indications": [
+        "đau họng nhẹ",
+        "ho khan nhẹ"
+      ],
+      "contraindications": {
+        "allergies": [
+          "tinh_dau_bac_ha"
+        ],
+        "chronic_conditions": [],
+        "avoid_in_pregnancy": false
+      },
+      "safety_note": "Không dùng dạng viên ngậm cứng cho trẻ nhỏ dưới 6 tuổi để tránh nguy cơ hóc."
+    },
+    {
+      "id": "otc_antacid",
+      "group_name": "Nhóm thuốc trung hòa axit dạ dày (Antacid không kê đơn)",
+      "active_ingredients": [
+        "aluminum_hydroxide",
+        "magnesium_hydroxide"
+      ],
+      "indications": [
+        "đầy bụng",
+        "ợ chua",
+        "đau thượng vị nhẹ"
+      ],
+      "contraindications": {
+        "allergies": [
+          "antacid"
+        ],
+        "chronic_conditions": [
+          "suy_than_nang"
+        ],
+        "avoid_in_pregnancy": false
+      },
+      "safety_note": "Uống cách các loại thuốc khác ít nhất 2 giờ để tránh giảm hấp thu."
+    }
+  ]
+}

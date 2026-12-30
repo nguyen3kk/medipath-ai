@@ -1,0 +1,18 @@
+digraph medipath {
+graph [bgcolor="#f3f8fa",pad=.4,nodesep=.35,ranksep=.48,fontname="DejaVu Sans",label="MediPath   /   Kiến trúc demo cục bộ",labelloc=t,fontsize=20,fontcolor="#14384a"]
+node [shape=box,style="filled,rounded",fillcolor="white",color="#aac7d0",fontname="DejaVu Sans",fontsize=12,margin=".2,.15",fontcolor="#14384a"]
+edge [color="#477988",fontname="DejaVu Sans",fontsize=10,fontcolor="#33576a"]
+ui [label="01   Next.js  ·  TypeScript\nChọn ca mẫu, xem SBAR và chia sẻ",fillcolor="#14384a",fontcolor="white"]
+api [label="02   FastAPI  ·  Pydantic\nKiểm tra đầu vào và điều phối phiên",fillcolor="#006960",fontcolor="white"]
+ai [label="03   Python  ·  ai/triage/demo.py\n4 kịch bản cố định, ưu tiên cảnh báo"]
+db [label="04   SQLAlchemy\nĐợt bệnh, phiên, triệu chứng, kết quả"]
+pg [label="PostgreSQL  ·  Docker Compose\nSQLite  ·  Chạy nhanh và kiểm thử",shape=cylinder]
+future [label="Dự kiến  ·  Chưa kích hoạt\nLuật đã duyệt → LLM → kiểm tra đầu ra",style="rounded,dashed"]
+handoff [label="Bàn giao và chia sẻ\ndoctor_reviews  ·  record_shares"]
+ui -> api [label=" HTTP / JSON"]
+api -> ai [label=" gọi trong tiến trình",dir=both]
+api -> db [label=" giao dịch"]
+ai -> future [style=dashed]
+db -> pg
+db -> handoff
+}
