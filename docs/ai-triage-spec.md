@@ -19,7 +19,7 @@ flowchart TD
 |---|---|---|
 | Khởi động | `ai/triage/catalog.py · load()` | Đọc ba tệp JSON, kiểm tra tập rỗng, mã trùng và mã OTC không tồn tại. Kết quả được cache, cần khởi động lại khi đổi dữ liệu |
 | Tiếp nhận | `backend/app/main.py · Input` | Chỉ cho phép case. Từ chối thêm trường không khai báo bằng 422 |
-| Cảnh báo | `ai/triage/catalog.py · fixture_flags()` | Chuẩn Unicode NFC, chữ thường, khoảng trắng và biến thể “đau tức ngực” → “đau ngực”. Khớp một cụm hoặc đủ từ khóa trong danh sách không rỗng |
+| Cảnh báo | `ai/safety/red_flags.py · check_red_flags()` (được `ai/triage/catalog.py · fixture_flags()` gọi lại) | Tách độc lập khỏi LLM. Chuẩn Unicode NFC, chữ thường, khoảng trắng và biến thể “đau tức ngực” → “đau ngực”. Bảo vệ cụm cấp cứu chứa từ “không” (“không thở được”, “chảy máu không cầm”, “ngất xỉu không tỉnh”, “hụt hơi không nói thành câu”) trước khi lọc phủ định rõ ràng và phủ định nối tiếp bằng `hay`/`hoặc` |
 | Phân luồng | `ai/triage/demo.py · decide()` | Ưu tiên alert hoặc mức emergency trước đó. Nếu đã có phiên và không thuộc hai trường hợp trên, chọn doctor |
 | Ghi kết quả | `backend/app/main.py · record()` | Ghi session, message mẫu, symptoms, assessment, action. Khi có SBAR thì thêm doctor_reviews ở trạng thái pending |
 
@@ -114,6 +114,33 @@ Trả đúng JSON đã quy định. Không tạo tên bác sĩ, cơ sở hay ngu
 
 **SBAR** gồm S – tình huống, B – bối cảnh, A – đánh giá sơ bộ, R – đề nghị người tiếp nhận xem xét. Các giá trị hiện nay là mã demo. Không diễn giải thành bản kết luận y khoa.
 
-## 6. Điều kiện bàn giao
+## 6. Mẫu JSON 4 stage gửi P3 (API/DB) và P2 (UI)
+
+Schema chuẩn được định nghĩa bằng Pydantic v2 tại `ai/triage/schemas.py` (`TriageTurnOutput`, `ObservationRecord`, `SbarSummary`, `extra="forbid"`). Toàn bộ mẫu JSON hợp lệ đã kiểm thử nằm tại `ai/triage/stage_examples.json`.
+
+- Dùng `level` làm trường API, ánh xạ `assessments.care_level` ở DB.
+- Mọi mẫu đều đặt `synthetic: true`, `clinical_use: false`, `otc_group_ids: []`.
+- Với `questioning`: `level` là `null`, `questions` gồm 1–2 câu hỏi, `sbar` là `null`, `red_flags` rỗng.
+- Với `classified`: `level` thuộc `self_care`, `pharmacist` hoặc `doctor`; `doctor` bắt buộc có `sbar`; `self_care`/`pharmacist` có `sbar: null`.
+- Với `emergency`: `level` bắt buộc `emergency`, `questions` rỗng; cảnh báo không chờ hoàn tất SBAR.
+- Với `unavailable`: `level` bắt buộc `null` (tuyệt đối không tự gán `self_care`), `questions` rỗng, `sbar` là `null`.
+- Dữ liệu trong `data/knowledge/*.json` là dữ liệu mẫu chưa thẩm định lâm sàng; giữ nguyên 5 bệnh, 5 nhóm cờ đỏ và 5 nhóm OTC, không tự bổ sung bệnh.
+
+> **Giới hạn bộ luật hiện tại:** Bộ kiểm tra cờ đỏ mới chỉ nhận diện một số mẫu phủ định trực tiếp tiếng Việt (không dùng cho ngữ cảnh gián tiếp, lỗi chính tả hoặc mô tả người khác mà chưa làm rõ). Chưa tích hợp mô hình LLM thật và chưa được thẩm định lâm sàng.
+
+## 7. Điều kiện bàn giao
 
 Người 1 kiểm tra 4 ca đầu và 16 chuyển tiếp ở trên. Người 3 đối chiếu snapshot, history và mã đợt. Người 2 kiểm tra cảnh báo bằng chữ, không chỉ bằng màu. Ghi riêng phần đã chạy và phần chưa xây vào HANDOFF.md. Xem [TC01–TC06](test-cases.md).
+
+## 8. Đối chiếu kế hoạch 6 tuần (`docs/reference/`) và phạm vi Sprint 4 ngày
+
+> Lịch thực thi duy nhất của nhóm là **Sprint 4 ngày** trong `TASKS.md` (không kéo dài sprint). `docs/reference/ai-triage-spec.md` là tài liệu thiết kế gốc để đối chiếu phạm vi đã đạt và phần chủ động hoãn.
+
+| Hạng mục trong thiết kế gốc (6 tuần) | Trạng thái sau Sprint 4 ngày | Minh chứng / Lý do |
+|---|---|---|
+| Tầng 1 — Kiểm tra cờ đỏ độc lập (`red_flags.json`) | **Đã đạt (mô phỏng)** | `ai/safety/red_flags.py`, 5 luật, xử lý phủ định rõ ràng và bảo vệ 4 cụm cấp cứu chứa `"không"`; test hồi quy TC04 (`RF_CHEST_PAIN_CARDIAC`) trong `ai/tests/test_red_flags.py`. |
+| Tầng 2 — Hội thoại tối đa 5 lượt, `present`/`absent`/`unknown`, phân biệt biến thể | **Đã đạt (mô phỏng)** | `ai/triage/conversation.py` (`SimulatedAdapter`), đồng bộ hợp đồng `POST /triage/message` của P3 (`PR #16`); chốt `doctor` + SBAR ngay cả khi `petechiae=present` hoặc `absent`, giữ luồng hỏi tối đa 5 lượt khi `unknown`. |
+| Tầng 3 — Kiểm tra đầu ra có kiểu & `unavailable` không hạ mức | **Đã đạt** | `ai/triage/schemas.py` (`TriageTurnOutput`, `extra="forbid"`), guard trước/sau mô hình; thiếu dữ liệu/timeout/JSON hỏng luôn trả `unavailable` (`level: null`), cấm gán `self_care`. |
+| Tái đánh giá (`improved=false`/`true`, không hạ `emergency`) & SBAR không chặn cảnh báo | **Đã đạt** | `reassess_triage()` và `ai/triage/sbar.py`: `improved=false` nâng `doctor` + SBAR, `improved=true` giữ mức `previous_level`, `emergency` không bao giờ hạ mức; lỗi SBAR không chặn cảnh báo khẩn. |
+| Kiểm thử hồi quy & đánh giá 15–20 kịch bản (`TC01–TC06`) | **Đã đạt (18/18 mô phỏng)** | `ai/evaluation/scenarios.json`, `ai/evaluation/run_eval.py`, `ai/evaluation/results.md` (18/18 PASS mô phỏng, `0/18` LLM thật). |
+| LLM Gemini thật, bộ lọc OTC theo hồ sơ dị ứng/thai kỳ/bệnh nền sau thẩm định lâm sàng, ngữ cảnh/lỗi chính tả tự do | **Chủ động hoãn sau Sprint 4 ngày** | Tuân thủ `AGENTS.md`: dữ liệu chưa thẩm định lâm sàng, không gọi LLM thật và giữ `otc_group_ids: []` trong toàn bộ demo. |
