@@ -9,3 +9,5 @@
 ## Nhật ký theo vai trò
 
 Nối thêm thời gian, ngày sprint, vai trò, nhánh, ID, file đã sửa, lệnh và kết quả, phụ thuộc, giới hạn và việc tiếp theo. Không ghi khóa hoặc token.
+
+- 2026-12-30T15:32:00+07:00 | Ngày 1 | FE (P2) | feat/frontend-ui | D1-FE-001 | frontend/src/types/triage.ts, frontend/src/services/api.ts, frontend/src/services/fixtures.ts, frontend/src/components/StatusViews.tsx, frontend/next-env.d.ts, progress/FE.json, TASKS.md, HANDOFF.md | Baseline: pnpm frozen OK, build OK, pytest(3.12) 33 passed, scripts.check 10 paths. Sau sửa: pnpm --dir frontend build OK (exit 0). | Đang dùng fixture cho hội thoại 4 stage do main chưa có POST /triage/message (đã đọc đề xuất P3 b7b7b12 & P1 563a987). Chưa kiểm thử trình duyệt (làm ở D4-FE-001). | Tiếp theo: D1-FE-002 dựng màn hình giới thiệu, nhãn mô phỏng, khung chat và giữ 4 ca dự phòng.

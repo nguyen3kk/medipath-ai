@@ -18,3 +18,43 @@ Ngày là mốc của sprint, không tự đổi ngày theo thời gian máy. Xe
 ## 2. Việc kỹ thuật trong repo
 
 Agent ghi theo từng vai trò sau khi kiểm tra code. Phần bên dưới do scripts/tasks.py tổng hợp.
+
+### Tổng hợp trên nhánh hiện tại
+
+| Phạm vi | Tổng | TODO | IN_PROGRESS | BLOCKED | REVIEW | DONE | Đã nghiệm thu |
+|---|---|---|---|---|---|---|---|
+| Toàn bộ việc đã ghi | 5 | 4 | 0 | 0 | 1 | 0 | 0% |
+| Ngày 1 | 2 | 1 | 0 | 0 | 1 | 0 | 0% |
+| Ngày 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
+| Ngày 3 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
+| Ngày 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
+| AI | 0 | 0 | 0 | 0 | 0 | 0 | — |
+| FE | 5 | 4 | 0 | 0 | 1 | 0 | 0% |
+| BE | 0 | 0 | 0 | 0 | 0 | 0 | — |
+
+Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ đủ ba nhánh thì không dùng để báo cáo tiến độ chung.
+
+### Ngày 1
+
+| ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
+|---|---|---|---|---|---|---|
+| D1-FE-001 | FE | Tạo lớp gọi API NEXT_PUBLIC_API_URL, kiểu dữ liệu hợp đồng và bộ fixture mô phỏng đồng nhất P1/P3 | P0 | REVIEW | — | frontend/src/types/triage.ts, services/api.ts, services/fixtures.ts, components/StatusViews.tsx, next-env.d.ts; baseline: pnpm install --frozen-lockfile OK, pnpm build OK, pytest (py3.12) 33 passed, scripts.check 10 paths; sau sửa: pnpm --dir frontend build exit 0 |
+| D1-FE-002 | FE | Dựng màn hình giới thiệu, nhãn mô phỏng, khung chat và giữ luồng chọn 4 ca dự phòng | P0 | TODO | D1-FE-001 | — |
+
+### Ngày 2
+
+| ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
+|---|---|---|---|---|---|---|
+| D2-FE-001 | FE | Hoàn thiện hội thoại mô phỏng (lựa chọn nhanh, giới hạn 5 lượt, unavailable) và 4 thẻ phân luồng ưu tiên banner cấp cứu | P0 | TODO | D1-FE-002 | — |
+
+### Ngày 3
+
+| ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
+|---|---|---|---|---|---|---|
+| D3-FE-001 | FE | Hoàn thiện lịch sử GET /episodes, timeline tái đánh giá Chưa đỡ, SBAR, tiếp nhận giả lập và vòng đời link chia sẻ 410 | P0 | TODO | D2-FE-001 | — |
+
+### Ngày 4
+
+| ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
+|---|---|---|---|---|---|---|
+| D4-FE-001 | FE | Kiểm thử trình duyệt 360px/1280px, bàn phím, mất mạng, 3 kịch bản demo và cập nhật tài liệu bàn giao docs/ui-screens.md | P0 | TODO | D3-FE-001 | — |
