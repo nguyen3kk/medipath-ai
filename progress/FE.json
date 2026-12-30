@@ -148,5 +148,71 @@
         "approval": ""
       }
     ]
+  },
+  "D2-FE-002": {
+    "id": "D2-FE-002",
+    "role": "FE",
+    "status": "REVIEW",
+    "title": "Nối trực tiếp POST /triage/message (4 stage, 5 lượt, 503/409) kèm tự phát hiện năng lực API và fallback fixture",
+    "priority": "P0",
+    "depends": "D2-FE-001",
+    "evidence": "frontend/src/types/triage.ts, services/api.ts, components/StatusViews.tsx, components/ChatFrame.tsx, app/page.tsx; pnpm --dir frontend build exit 0 (tu phat hien /openapi.json, noi POST /triage/message 200/503/409, fallback fixture)",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T10:08:45.388429+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T10:08:46.319944+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T10:10:07.039342+00:00",
+        "status": "REVIEW",
+        "evidence": "frontend/src/types/triage.ts, services/api.ts, components/StatusViews.tsx, components/ChatFrame.tsx, app/page.tsx; pnpm --dir frontend build exit 0 (tu phat hien /openapi.json, noi POST /triage/message 200/503/409, fallback fixture)",
+        "approval": ""
+      }
+    ]
+  },
+  "D3-FE-002": {
+    "id": "D3-FE-002",
+    "role": "FE",
+    "status": "TODO",
+    "title": "Mở tái đánh giá Đã đỡ/Chưa đỡ có expected_seq, khôi phục chi tiết đợt & link sau tải lại và hoàn thiện /episodes/[id], /records, /profile, /doctor",
+    "priority": "P0",
+    "depends": "D3-FE-001,D2-FE-002",
+    "evidence": "",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T10:08:45.715760+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      }
+    ]
+  },
+  "D4-FE-002": {
+    "id": "D4-FE-002",
+    "role": "FE",
+    "status": "TODO",
+    "title": "Kiểm thử trình duyệt tích hợp P1+P2+P3 và cập nhật đối chiếu kế hoạch 6 tuần trong docs/ui-screens.md",
+    "priority": "P0",
+    "depends": "D3-FE-002",
+    "evidence": "",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T10:08:46.021569+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      }
+    ]
   }
 }

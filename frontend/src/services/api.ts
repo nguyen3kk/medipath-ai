@@ -1,15 +1,21 @@
 import {
   ApiClientError,
   type ApiErrorKind,
+  type BackendCapabilities,
+  DEFAULT_OFFLINE_CAPABILITIES,
   type DoctorReviewResponse,
   type EpisodeSummary,
   type HealthResponse,
   type KnowledgeSummaryResponse,
+  type MessageApiReply,
+  type MessageApiRequest,
   type ProviderItem,
   type Scenario,
+  type SendMessageResult,
   type ShareLinkCreated,
   type SharedRecordResponse,
   type TriageResponse,
+  type TriageTurnOutput,
 } from "../types/triage";
 
 export const API_BASE_URL = (
@@ -20,23 +26,27 @@ export const API_BASE_URL = (
  * Bảng trạng thái tích hợp endpoint để giao diện và tài liệu luôn minh bạch.
  */
 export const ENDPOINT_STATUS = {
-  live: [
+  liveOnMain: [
     "GET /health",
     "GET /knowledge/summary",
     "GET /providers",
     "GET /episodes",
     "POST /triage/start",
-    "POST /triage/{eid}/reassess",
+    "POST /triage/{eid}/reassess (chưa đỡ)",
     "POST /episodes/{eid}/review",
     "POST /episodes/{eid}/shares",
     "DELETE /shares/{key}",
     "GET /share/{token}",
   ],
+  autoDetectedPr16: [
+    "POST /triage/message (PR #16 + PR #8: tự bật khi backend expose trong /openapi.json, fallback fixture nếu main cũ)",
+    "POST /triage/{eid}/reassess với improved + expected_seq (tự mở nút Đã đỡ & chặn lặp 409 khi backend hỗ trợ Reassessment)",
+    "GET /episodes?include_details=true (tự khôi phục timeline & danh sách shares sau F5 tải lại trang)",
+  ],
   fixtureOnly: [
-    "POST /triage/message (chờ P3/P1 mở route hội thoại 4 stage trên main)",
-    "GET /episodes/{eid} (chưa có API chi tiết đợt; timeline tích lũy các phiên trong phiên trình duyệt hiện tại)",
-    "GET /episodes/{eid}/shares (chưa có API liệt kê link; mất id thu hồi khi tải lại trang)",
-    "PUT /health-profile & GET /me (dùng hồ sơ demo cố định Nguyễn Văn An)",
+    "GET /me & GET/PUT /health-profile (dùng hồ sơ demo cố định Nguyễn Văn An ở /profile)",
+    "GET /doctor-reviews & POST /doctor-reviews/{assessment_id} (khóa cổng quyền ở /doctor)",
+    "QR / xuất PDF chuyên dụng (dùng chế độ in trình duyệt sạch trên /episodes/[id] và /share/[token])",
   ],
 } as const;
 
@@ -52,9 +62,9 @@ function classifyStatus(status: number): ApiErrorKind {
 function defaultStatusMessage(status: number): string {
   switch (status) {
     case 404:
-      return "Không tìm thấy đợt bệnh hoặc không thuộc tài khoản mẫu (HTTP 404). Hãy tải lại danh sách.";
+      return "Không tìm thấy đợt bệnh/phiên hoặc không thuộc tài khoản mẫu (HTTP 404). Hãy tải lại danh sách.";
     case 409:
-      return "Chưa có phiếu bàn giao SBAR cho phiên hiện tại nên chưa thể mô phỏng tiếp nhận (HTTP 409).";
+      return "Thao tác bị xung đột trạng thái hoặc đã ghi trùng phiên (HTTP 409). Hãy tải lại dữ liệu đợt bệnh trước khi thử tiếp.";
     case 410:
       return "Liên kết đã hết hạn hoặc đã bị thu hồi (HTTP 410).";
     case 422:
@@ -143,6 +153,56 @@ export function checkHealth(signal?: AbortSignal): Promise<HealthResponse> {
   });
 }
 
+/**
+ * Tự động phát hiện năng lực API từ OpenAPI của backend đang chạy
+ * (tương thích ngược giữa `main` 10 paths và bản tích hợp PR #16 + #8 11 paths).
+ */
+export async function fetchBackendCapabilities(
+  signal?: AbortSignal,
+): Promise<BackendCapabilities> {
+  try {
+    await checkHealth(signal);
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    return { ...DEFAULT_OFFLINE_CAPABILITIES };
+  }
+
+  try {
+    const spec = await requestJson<{
+      paths?: Record<
+        string,
+        {
+          get?: { parameters?: Array<{ name?: string }> };
+        }
+      >;
+      components?: { schemas?: Record<string, unknown> };
+    }>("/openapi.json", { signal, cache: "no-store" });
+
+    const paths = spec?.paths ?? {};
+    const schemas = spec?.components?.schemas ?? {};
+    const episodeParams = paths["/episodes"]?.get?.parameters ?? [];
+
+    return {
+      online: true,
+      hasConversationApi: Boolean(paths["/triage/message"]),
+      hasEnhancedReassess: Boolean(schemas["Reassessment"]),
+      hasEpisodeDetails: episodeParams.some(
+        (p) => p?.name === "include_details",
+      ),
+      pathCount: Object.keys(paths).length,
+    };
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    return {
+      online: true,
+      hasConversationApi: false,
+      hasEnhancedReassess: false,
+      hasEpisodeDetails: false,
+      pathCount: 10,
+    };
+  }
+}
+
 export function fetchKnowledgeSummary(
   signal?: AbortSignal,
 ): Promise<KnowledgeSummaryResponse> {
@@ -159,8 +219,15 @@ export function fetchProviders(signal?: AbortSignal): Promise<ProviderItem[]> {
   });
 }
 
-export function fetchEpisodes(signal?: AbortSignal): Promise<EpisodeSummary[]> {
-  return requestJson<EpisodeSummary[]>("/episodes", {
+export function fetchEpisodes(
+  options?: AbortSignal | { includeDetails?: boolean; signal?: AbortSignal },
+): Promise<EpisodeSummary[]> {
+  const signal =
+    options instanceof AbortSignal ? options : options?.signal;
+  const includeDetails =
+    options instanceof AbortSignal ? false : Boolean(options?.includeDetails);
+  const path = includeDetails ? "/episodes?include_details=true" : "/episodes";
+  return requestJson<EpisodeSummary[]>(path, {
     signal,
     cache: "no-store",
   });
@@ -178,18 +245,125 @@ export async function startTriage(scenario: Scenario): Promise<TriageResponse> {
 }
 
 /**
- * Tái đánh giá "Chưa đỡ" trong cùng episode_id.
- * TUYỆT ĐỐI không gọi cho luồng "Đã đỡ" vì API hiện luôn ghi improved=false.
+ * Gửi một lượt hội thoại mô phỏng tới POST /triage/message (PR #16 + PR #8).
+ * - Lượt đầu: chỉ gửi { case }.
+ * - Lượt sau: bắt buộc gửi đồng thời { case, session_id, answer }.
+ * - HTTP 503 trả kết quả có cấu trúc `stage: "unavailable"` để UI giữ session_id thử lại.
+ */
+export async function sendTriageMessage(
+  payload: MessageApiRequest,
+  signal?: AbortSignal,
+): Promise<SendMessageResult> {
+  const bodyObj: Record<string, string> = { case: payload.case };
+  if (payload.session_id && payload.answer) {
+    bodyObj.session_id = payload.session_id;
+    bodyObj.answer = payload.answer;
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(API_BASE_URL + "/triage/message", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(bodyObj),
+      signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw err;
+    }
+    throw new ApiClientError(
+      null,
+      "network",
+      "Không kết nối được tới POST /triage/message. Kiểm tra máy chủ FastAPI và đối chiếu lịch sử trước khi thử lại.",
+    );
+  }
+
+  if (res.status === 503) {
+    let fallback: TriageTurnOutput = {
+      stage: "unavailable",
+      level: null,
+      questions: [],
+      observations: {},
+      red_flags: [],
+      action_messages: [
+        "Dịch vụ phân luồng mô phỏng tạm thời không khả dụng (HTTP 503). Phiên trước được giữ nguyên và không ghi nhận lượt thất bại.",
+      ],
+      otc_group_ids: [],
+      sbar: null,
+      turn_count: 0,
+      max_turns: 5,
+      synthetic: true,
+      clinical_use: false,
+      disclaimer:
+        "MediPath chỉ hỗ trợ sàng lọc sơ bộ, không thay thế chẩn đoán hay đơn thuốc của bác sĩ.",
+      reason: "adapter_unavailable",
+    };
+    try {
+      const parsed = (await res.json()) as Partial<TriageTurnOutput>;
+      if (parsed && parsed.stage === "unavailable") {
+        fallback = {
+          ...fallback,
+          ...parsed,
+          stage: "unavailable",
+          level: null,
+          questions: [],
+          sbar: null,
+          action_messages:
+            parsed.action_messages && parsed.action_messages.length > 0
+              ? parsed.action_messages
+              : fallback.action_messages,
+        };
+      }
+    } catch {
+      // Giữ thông điệp unavailable mặc định
+    }
+    return {
+      ok: false,
+      status: 503,
+      unavailableTurn: fallback,
+    };
+  }
+
+  if (!res.ok) {
+    const detail = await parseErrorDetail(res);
+    throw new ApiClientError(res.status, classifyStatus(res.status), detail);
+  }
+
+  const data = (await res.json()) as MessageApiReply;
+  return {
+    ok: true,
+    status: 200,
+    data,
+  };
+}
+
+/**
+ * Tái đánh giá trong cùng episode_id.
+ * - Khi `enhanced === true` (backend PR #16): gửi kèm `improved` và `expected_seq` để chặn ghi trùng (HTTP 409).
+ * - Khi `enhanced === false` (backend `main` cũ): chỉ gửi `{ case }` và không dùng cho luồng "Đã đỡ".
  */
 export async function reassessTriage(
   episodeId: string,
   scenario: Scenario = "home",
+  options?: {
+    improved?: boolean;
+    expectedSeq?: number;
+    enhanced?: boolean;
+  },
 ): Promise<TriageResponse> {
+  const payload: Record<string, unknown> = { case: scenario };
+  if (options?.enhanced) {
+    payload.improved = Boolean(options.improved);
+    if (typeof options.expectedSeq === "number") {
+      payload.expected_seq = options.expectedSeq;
+    }
+  }
   const data = await requestJson<TriageResponse>(
     `/triage/${encodeURIComponent(episodeId)}/reassess`,
     {
       method: "POST",
-      jsonBody: { case: scenario },
+      jsonBody: payload,
     },
   );
   return { ...data, source: "api" };

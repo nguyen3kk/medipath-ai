@@ -1,6 +1,6 @@
 /**
  * Kiểu dữ liệu hợp đồng Frontend cho MediPath (đồng bộ docs/api-contract.md,
- * đề xuất P1 ai/triage/schemas.py và đề xuất P3 backend/app/schemas/conversation.py).
+ * đề xuất P1 ai/triage/schemas.py và PR #16 của P3 backend/app/api/conversation.py + main.py).
  * Lưu ý: API dùng `level`, DB ánh xạ sang `care_level`.
  */
 
@@ -19,6 +19,22 @@ export type ObservationState = "present" | "absent" | "unknown";
 export type ProviderType = "pharmacy" | "clinic" | "hospital";
 
 export type DataSourceMode = "api" | "fixture";
+
+export interface BackendCapabilities {
+  online: boolean;
+  hasConversationApi: boolean;
+  hasEnhancedReassess: boolean;
+  hasEpisodeDetails: boolean;
+  pathCount: number;
+}
+
+export const DEFAULT_OFFLINE_CAPABILITIES: BackendCapabilities = {
+  online: false,
+  hasConversationApi: false,
+  hasEnhancedReassess: false,
+  hasEpisodeDetails: false,
+  pathCount: 0,
+};
 
 export interface SbarSummary {
   S: string;
@@ -43,12 +59,13 @@ export interface TriageResponse {
   level: CareLevel;
   observations: Record<string, ObservationState>;
   sbar: SbarSummary | null;
+  improved?: boolean | null;
   source?: DataSourceMode;
 }
 
 /**
- * Hợp đồng lượt hội thoại nhiều bước (khớp TriageTurnOutput của P1 ở 563a987).
- * Chưa có route POST /triage/message trên main -> dùng fixture cục bộ và đóng dấu isFixture.
+ * Hợp đồng lượt hội thoại nhiều bước (khớp TriageTurnOutput của P1 ở 563a987/96cf0f3
+ * và Turn/Reply của P3 ở d76568b).
  */
 export interface TriageTurnOutput {
   stage: TriageStage;
@@ -68,11 +85,38 @@ export interface TriageTurnOutput {
   reason?: string | null;
 }
 
+export interface MessageApiRequest {
+  case: Scenario;
+  session_id?: string;
+  answer?: ObservationState;
+}
+
+export interface MessageApiReply extends TriageTurnOutput {
+  episode_id?: string;
+  session_id?: string;
+  assessment_id?: string | null;
+}
+
+export type SendMessageResult =
+  | {
+      ok: true;
+      status: 200;
+      data: MessageApiReply;
+    }
+  | {
+      ok: false;
+      status: 503;
+      unavailableTurn: TriageTurnOutput;
+    };
+
 export interface ConversationTurnState extends TriageTurnOutput {
   isFixture: boolean;
   clusterLabel: string;
   suggestedScenario?: Scenario;
   note?: string;
+  episode_id?: string;
+  session_id?: string;
+  assessment_id?: string | null;
 }
 
 export interface ConversationMessage {
@@ -108,10 +152,26 @@ export interface ProviderItem {
   has_emergency: boolean;
 }
 
+export interface EpisodeHistoryEntry {
+  seq: number;
+  assessment_id: string;
+  level: CareLevel;
+  sbar: SbarSummary | null;
+  improved?: boolean | null;
+}
+
+export interface EpisodeShareMeta {
+  id: string;
+  expires_at: string;
+  revoked_at: string | null;
+}
+
 export interface EpisodeSummary {
   episode_id: string;
   session_count: number;
   latest_level: CareLevel | null;
+  history?: EpisodeHistoryEntry[];
+  shares?: EpisodeShareMeta[];
 }
 
 export interface DoctorReviewResponse {
@@ -196,9 +256,13 @@ export const OBSERVATION_CODE_LABELS: Record<string, string> = {
   fever_high: "Sốt cao >= 38.5°C",
   dry_cough: "Ho khan",
   nasal_congestion: "Ngạt mũi",
+  body_ache: "Đau nhức cơ / mỏi người",
   headache: "Đau đầu / đau sau hốc mắt",
+  retro_orbital_pain: "Đau nhức sau hốc mắt",
   petechiae: "Chấm xuất huyết dưới da",
   epigastric_pain: "Đau âm ỉ thượng vị",
+  rlq_pain: "Đau vùng hố chậu phải",
+  nausea: "Buồn nôn",
   chest_pain: "Đau tức ngực dữ dội",
   dyspnea: "Khó thở",
   sweating: "Vã mồ hôi lạnh",

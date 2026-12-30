@@ -16,8 +16,9 @@ import {
   SimulationBadge,
 } from "../components/StatusViews";
 import {
-  checkHealth,
   createEpisodeShare,
+  fetchBackendCapabilities,
+  fetchKnowledgeSummary,
   fetchProviders,
   formatApiError,
   isAbortError,
@@ -29,7 +30,10 @@ import {
 import { FIXTURE_PROVIDERS } from "../services/fixtures";
 import {
   ApiClientError,
+  type BackendCapabilities,
   CARE_LEVEL_LABELS,
+  DEFAULT_OFFLINE_CAPABILITIES,
+  type KnowledgeSummaryResponse,
   type ProviderItem,
   SCENARIO_LABELS,
   type Scenario,
@@ -43,6 +47,11 @@ export default function Page() {
   const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline">(
     "checking",
   );
+  const [capabilities, setCapabilities] = useState<BackendCapabilities>(
+    DEFAULT_OFFLINE_CAPABILITIES,
+  );
+  const [knowledgeSummary, setKnowledgeSummary] =
+    useState<KnowledgeSummaryResponse | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
   const [sessions, setSessions] = useState<TriageResponse[]>([]);
   const [link, setLink] = useState<ShareLinkCreated | null>(null);
@@ -78,12 +87,24 @@ export default function Page() {
 
   const probeHealth = useCallback((signal?: AbortSignal) => {
     setApiStatus("checking");
-    checkHealth(signal)
-      .then(() => {
-        if (!signal?.aborted) setApiStatus("online");
+    fetchBackendCapabilities(signal)
+      .then((caps) => {
+        if (signal?.aborted) return;
+        setCapabilities(caps);
+        setApiStatus(caps.online ? "online" : "offline");
+        if (caps.online) {
+          fetchKnowledgeSummary(signal)
+            .then((summary) => {
+              if (!signal?.aborted) setKnowledgeSummary(summary);
+            })
+            .catch(() => {
+              // Không chặn giao diện nếu /knowledge/summary lỗi
+            });
+        }
       })
       .catch((err) => {
         if (!isAbortError(err) && !signal?.aborted) {
+          setCapabilities({ ...DEFAULT_OFFLINE_CAPABILITIES });
           setApiStatus("offline");
         }
       });
@@ -289,7 +310,11 @@ export default function Page() {
 
   return (
     <div className="min-h-screen bg-[#f0f6f5] pb-14 text-[#103c40]">
-      <DisclaimerBanner apiStatus={apiStatus} />
+      <DisclaimerBanner
+        apiStatus={apiStatus}
+        capabilities={capabilities}
+        knowledgeSummary={knowledgeSummary}
+      />
 
       <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
         {activeEmergency && (
@@ -431,8 +456,26 @@ export default function Page() {
 
         <ChatFrame
           apiOnline={apiStatus === "online"}
+          hasConversationApi={capabilities.hasConversationApi}
           busy={busy}
           onSyncToApi={(scenario) => handleStart(scenario)}
+          onApiEpisodeCreated={(episode) => {
+            setSessions([episode]);
+            setReviewState("idle");
+            setLink(null);
+            setRevokedPath(null);
+            setErrorMessage("");
+            setErrorKind(null);
+            setHistoryRevision(`${episode.episode_id}:${episode.seq}`);
+            if (episode.level === "emergency") {
+              setEmergencyTrigger(
+                `api-chat-${episode.episode_id}-${episode.seq}-${Date.now()}`,
+              );
+            }
+            setNotice(
+              `Đã lưu đợt ${episode.episode_id.slice(0, 8)} từ POST /triage/message.`,
+            );
+          }}
           onEmergencyChange={(payload) => setChatEmergency(payload)}
           onUnavailableChange={(active) => {
             if (active) {

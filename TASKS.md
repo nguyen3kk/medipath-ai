@@ -23,13 +23,13 @@ Agent ghi theo từng vai trò sau khi kiểm tra code. Phần bên dưới do s
 
 | Phạm vi | Tổng | TODO | IN_PROGRESS | BLOCKED | REVIEW | DONE | Đã nghiệm thu |
 |---|---|---|---|---|---|---|---|
-| Toàn bộ việc đã ghi | 5 | 0 | 0 | 0 | 5 | 0 | 0% |
+| Toàn bộ việc đã ghi | 8 | 2 | 0 | 0 | 6 | 0 | 0% |
 | Ngày 1 | 2 | 0 | 0 | 0 | 2 | 0 | 0% |
-| Ngày 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
-| Ngày 3 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
-| Ngày 4 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
+| Ngày 2 | 2 | 0 | 0 | 0 | 2 | 0 | 0% |
+| Ngày 3 | 2 | 1 | 0 | 0 | 1 | 0 | 0% |
+| Ngày 4 | 2 | 1 | 0 | 0 | 1 | 0 | 0% |
 | AI | 0 | 0 | 0 | 0 | 0 | 0 | — |
-| FE | 5 | 0 | 0 | 0 | 5 | 0 | 0% |
+| FE | 8 | 2 | 0 | 0 | 6 | 0 | 0% |
 | BE | 0 | 0 | 0 | 0 | 0 | 0 | — |
 
 Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ đủ ba nhánh thì không dùng để báo cáo tiến độ chung.
@@ -46,15 +46,18 @@ Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ 
 | ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
 |---|---|---|---|---|---|---|
 | D2-FE-001 | FE | Hoàn thiện hội thoại mô phỏng (lựa chọn nhanh, giới hạn 5 lượt, unavailable) và 4 thẻ phân luồng ưu tiên banner cấp cứu | P0 | REVIEW | D1-FE-002 | frontend/src/components/EmergencyBanner.tsx, CareLevelCard.tsx, Observations.tsx, ChatFrame.tsx, app/page.tsx; pnpm --dir frontend build exit 0 |
+| D2-FE-002 | FE | Nối trực tiếp POST /triage/message (4 stage, 5 lượt, 503/409) kèm tự phát hiện năng lực API và fallback fixture | P0 | REVIEW | D2-FE-001 | frontend/src/types/triage.ts, services/api.ts, components/StatusViews.tsx, components/ChatFrame.tsx, app/page.tsx; pnpm --dir frontend build exit 0 (tu phat hien /openapi.json, noi POST /triage/message 200/503/409, fallback fixture) |
 
 ### Ngày 3
 
 | ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
 |---|---|---|---|---|---|---|
 | D3-FE-001 | FE | Hoàn thiện lịch sử GET /episodes, timeline tái đánh giá Chưa đỡ, SBAR, tiếp nhận giả lập và vòng đời link chia sẻ 410 | P0 | REVIEW | D2-FE-001 | frontend/src/components/EpisodeTimeline.tsx, SharePanel.tsx, History.tsx, app/share/[token]/page.tsx, app/page.tsx; pnpm --dir frontend build exit 0 (routes / and /share/[token]) |
+| D3-FE-002 | FE | Mở tái đánh giá Đã đỡ/Chưa đỡ có expected_seq, khôi phục chi tiết đợt & link sau tải lại và hoàn thiện /episodes/[id], /records, /profile, /doctor | P0 | TODO | D3-FE-001,D2-FE-002 | — |
 
 ### Ngày 4
 
 | ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
 |---|---|---|---|---|---|---|
 | D4-FE-001 | FE | Kiểm thử trình duyệt 360px/1280px, bàn phím, mất mạng, 3 kịch bản demo và cập nhật tài liệu bàn giao docs/ui-screens.md | P0 | REVIEW | D3-FE-001 | docs/ui-screens.md; browser QA live 1280x800/360x800/keyboard/TC01-TC06/HTTP410/unavailable/offline: 0 console errors; pnpm frozen install + build exit 0; pytest (py3.12) 33 passed; scripts.check 10 paths; chua quay MP4 video |
+| D4-FE-002 | FE | Kiểm thử trình duyệt tích hợp P1+P2+P3 và cập nhật đối chiếu kế hoạch 6 tuần trong docs/ui-screens.md | P0 | TODO | D3-FE-002 | — |

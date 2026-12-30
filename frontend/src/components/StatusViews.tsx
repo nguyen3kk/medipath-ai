@@ -1,36 +1,70 @@
 "use client";
 
-import { DISCLAIMER_TEXT, EMERGENCY_NOTICE_TEXT } from "../types/triage";
+import { usePathname } from "next/navigation";
+import {
+  type BackendCapabilities,
+  DISCLAIMER_TEXT,
+  EMERGENCY_NOTICE_TEXT,
+  type KnowledgeSummaryResponse,
+} from "../types/triage";
+
+const NAV_ITEMS = [
+  { href: "/", label: "Sàng lọc" },
+  { href: "/records", label: "Hồ sơ đợt" },
+  { href: "/profile", label: "Hồ sơ nền" },
+  { href: "/doctor", label: "Cổng bác sĩ" },
+];
 
 export function DisclaimerBanner({
   apiStatus,
+  capabilities,
+  knowledgeSummary,
 }: {
   apiStatus: "checking" | "online" | "offline";
+  capabilities?: BackendCapabilities | null;
+  knowledgeSummary?: KnowledgeSummaryResponse | null;
 }) {
+  const pathname = usePathname() || "/";
+
   const badgeStyle =
     apiStatus === "online"
       ? "bg-emerald-50 text-emerald-800 border-emerald-200"
       : apiStatus === "offline"
         ? "bg-amber-50 text-amber-900 border-amber-300"
         : "bg-slate-100 text-slate-700 border-slate-200";
+
   const badgeText =
     apiStatus === "online"
-      ? "API mô phỏng: Đã kết nối"
+      ? capabilities?.hasConversationApi
+        ? `API tích hợp: Đã kết nối (${capabilities.pathCount || 11} paths)`
+        : capabilities?.pathCount
+          ? `API mô phỏng: Đã kết nối (${capabilities.pathCount} paths)`
+          : "API mô phỏng: Đã kết nối"
       : apiStatus === "offline"
         ? "API mô phỏng: Mất kết nối (chỉ dùng fixture cục bộ)"
         : "Đang kiểm tra kết nối API…";
 
   return (
-    <div className="border-b border-teal-200 bg-white/95 backdrop-blur">
+    <header className="border-b border-teal-200 bg-white/95 backdrop-blur">
       <div className="mx-auto max-w-5xl px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <strong className="text-xl tracking-tight text-teal-950">
+            <a
+              href="/"
+              className="text-xl font-bold tracking-tight text-teal-950 no-underline hover:text-teal-800"
+            >
               ✚ MediPath
-            </strong>
+            </a>
             <span className="inline-flex items-center rounded-full border border-teal-300 bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-900">
               DEMO • Dữ liệu giả lập
             </span>
+            {knowledgeSummary && (
+              <span className="hidden items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 sm:inline-flex">
+                Kho mẫu: {knowledgeSummary.conditions} bệnh ·{" "}
+                {knowledgeSummary.rules} cờ đỏ · {knowledgeSummary.groups} nhóm
+                OTC tham khảo
+              </span>
+            )}
           </div>
           <span
             role="status"
@@ -39,6 +73,33 @@ export function DisclaimerBanner({
             {badgeText}
           </span>
         </div>
+
+        <nav
+          aria-label="Điều hướng chính"
+          className="no-print mt-2.5 flex flex-wrap gap-1.5"
+        >
+          {NAV_ITEMS.map((item) => {
+            const active =
+              item.href === "/"
+                ? pathname === "/"
+                : pathname.startsWith(item.href);
+            return (
+              <a
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                  active
+                    ? "border-teal-800 bg-teal-800 text-white"
+                    : "border-slate-200 bg-slate-50 text-slate-800 hover:border-teal-300 hover:bg-teal-50"
+                }`}
+              >
+                {item.label}
+              </a>
+            );
+          })}
+        </nav>
+
         <p className="mt-2 text-xs leading-relaxed text-slate-700 sm:text-sm">
           {DISCLAIMER_TEXT}
         </p>
@@ -46,7 +107,7 @@ export function DisclaimerBanner({
           {EMERGENCY_NOTICE_TEXT}
         </p>
       </div>
-    </div>
+    </header>
   );
 }
 
@@ -127,7 +188,7 @@ export function ErrorState({
       <p className="font-bold">{title}</p>
       <p className="mt-1 leading-relaxed text-slate-700">{message}</p>
       {(onRetry || extraAction) && (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="no-print mt-3 flex flex-wrap gap-2">
           {onRetry && (
             <button
               type="button"

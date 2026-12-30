@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { formatApiError, sendTriageMessage } from "../services/api";
 import {
   SIMULATION_SCENARIOS,
   type SimulationScenarioId,
@@ -8,46 +9,343 @@ import {
   startSimulatedConversation,
 } from "../services/fixtures";
 import {
+  ApiClientError,
   CARE_LEVEL_LABELS,
   type ConversationMessage,
   type ConversationTurnState,
   MAX_CONVERSATION_TURNS,
   OBSERVATION_LABELS,
   type ObservationState,
+  SCENARIO_LABELS,
   type Scenario,
+  type TriageResponse,
 } from "../types/triage";
 import Observations from "./Observations";
-import { SimulationBadge } from "./StatusViews";
+import { LoadingState, SimulationBadge } from "./StatusViews";
+
+const API_CONVERSATION_CASES: Array<{
+  caseId: Scenario;
+  tag: string;
+  title: string;
+  summary: string;
+  sampleText: string;
+}> = [
+  {
+    caseId: "home",
+    tag: "API · TC01",
+    title: "Ca nhẹ (home)",
+    summary: "Đau họng nhẹ, sổ mũi trong, không sốt rõ → phân luồng qua adapter.",
+    sampleText: "Em bị đau họng nhẹ, sổ mũi trong, không sốt từ sáng nay.",
+  },
+  {
+    caseId: "pharmacy",
+    tag: "API · TC03",
+    title: "Tư vấn dược sĩ (pharmacy)",
+    summary: "Ho khan, ngạt mũi nhẹ → không trả danh mục thuốc OTC.",
+    sampleText: "Tôi bị ho khan, ngạt mũi nhẹ 2 ngày, muốn hỏi mua thuốc hỗ trợ.",
+  },
+  {
+    caseId: "handoff",
+    tag: "API · TC02 (nhiều lượt)",
+    title: "Sốt cao giao thoa (handoff)",
+    summary:
+      "Hỏi tối đa 5 lượt Có/Không/Chưa rõ (chấm xuất huyết), lưu phiên trên DB thật.",
+    sampleText: "Tôi bị sốt 39 độ 2 ngày nay, đau đầu và nhức mỏi người.",
+  },
+  {
+    caseId: "alert",
+    tag: "API · TC04 (Cờ đỏ)",
+    title: "Cảnh báo tim mạch (alert)",
+    summary:
+      "Ưu tiên cắt ngang RF_CHEST_PAIN_CARDIAC ngay lượt 1, kể cả khi adapter lỗi.",
+    sampleText:
+      "Tôi đang đau tức ngực dữ dội lan lên tay trái, khó thở và vã mồ hôi.",
+  },
+];
 
 export default function ChatFrame({
   apiOnline,
+  hasConversationApi = false,
   busy,
   onSyncToApi,
+  onApiEpisodeCreated,
   onEmergencyChange,
   onUnavailableChange,
 }: {
   apiOnline: boolean;
+  hasConversationApi?: boolean;
   busy: boolean;
   onSyncToApi: (scenario: Scenario) => void;
+  onApiEpisodeCreated?: (episode: TriageResponse) => void;
   onEmergencyChange: (
     payload: { redFlags: string[]; messages: string[]; trigger: string } | null,
   ) => void;
   onUnavailableChange: (active: boolean) => void;
 }) {
+  const [mode, setMode] = useState<"auto" | "fixture">("auto");
+  const useLiveApi = hasConversationApi && apiOnline && mode === "auto";
+
   const [selectedId, setSelectedId] = useState<SimulationScenarioId | null>(
     null,
   );
+  const [activeApiCase, setActiveApiCase] = useState<Scenario | null>(null);
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+  const [lastPendingAnswer, setLastPendingAnswer] =
+    useState<ObservationState | null>(null);
   const [turnState, setTurnState] = useState<ConversationTurnState | null>(
     null,
   );
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
+  const [chatBusy, setChatBusy] = useState(false);
+  const [chatError, setChatError] = useState("");
+  const chatInFlightRef = useRef(false);
 
   function resetChat() {
     setSelectedId(null);
+    setActiveApiCase(null);
+    setActiveSessionId(null);
+    setLastPendingAnswer(null);
     setTurnState(null);
     setMessages([]);
+    setChatError("");
     onEmergencyChange(null);
     onUnavailableChange(false);
+  }
+
+  async function startLiveApiCase(scenario: Scenario) {
+    if (chatInFlightRef.current) return;
+    const meta =
+      API_CONVERSATION_CASES.find((c) => c.caseId === scenario) ??
+      API_CONVERSATION_CASES[0];
+
+    chatInFlightRef.current = true;
+    setChatBusy(true);
+    setChatError("");
+    setSelectedId(null);
+    setActiveApiCase(scenario);
+    setActiveSessionId(null);
+    setLastPendingAnswer(null);
+    onEmergencyChange(null);
+    onUnavailableChange(false);
+
+    const initMsg: ConversationMessage = {
+      id: `user-api-init-${Date.now()}`,
+      sender: "user",
+      text: `[Ca mẫu ${scenario}] ${meta.sampleText}`,
+      turn: 0,
+    };
+    setMessages([initMsg]);
+
+    try {
+      const res = await sendTriageMessage({ case: scenario });
+      if (!res.ok) {
+        const failTurn = res.unavailableTurn;
+        setTurnState({
+          ...failTurn,
+          isFixture: false,
+          clusterLabel: `API POST /triage/message (${scenario})`,
+          note: "Adapter trả HTTP 503 unavailable — không ghi đợt bệnh hay đánh giá lỗi vào DB.",
+        });
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `sys-503-${Date.now()}`,
+            sender: "system",
+            text: failTurn.action_messages[0],
+            stage: "unavailable",
+            turn: 0,
+          },
+        ]);
+        onUnavailableChange(true);
+        return;
+      }
+
+      const d = res.data;
+      setActiveSessionId(d.session_id ?? null);
+      const nextState: ConversationTurnState = {
+        ...d,
+        isFixture: false,
+        clusterLabel: `API trực tiếp · ${SCENARIO_LABELS[scenario]}`,
+        suggestedScenario: scenario,
+        note:
+          d.stage === "questioning"
+            ? "Phiên đang thu thập thông tin trên backend (chưa tạo assessment)."
+            : "Đã lưu phiên và đánh giá vào cơ sở dữ liệu API.",
+      };
+      setTurnState(nextState);
+
+      const replyText =
+        d.stage === "questioning"
+          ? d.questions.join(" ")
+          : d.stage === "emergency"
+            ? d.action_messages[0] ||
+              "Phát hiện cờ đỏ mô phỏng — đã dừng toàn bộ câu hỏi tiếp theo."
+            : `Hoàn tất phân luồng API: ${d.level ? CARE_LEVEL_LABELS[d.level] : ""} (${d.level ?? "—"}).`;
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `asst-api-${Date.now()}`,
+          sender: "assistant",
+          text: replyText,
+          stage: d.stage,
+          turn: d.turn_count,
+        },
+      ]);
+
+      if (d.stage === "emergency") {
+        onEmergencyChange({
+          redFlags: d.red_flags,
+          messages: d.action_messages,
+          trigger: `live-chat-${d.session_id ?? Date.now()}`,
+        });
+      }
+
+      if (d.level && d.episode_id && d.assessment_id) {
+        onApiEpisodeCreated?.({
+          episode_id: d.episode_id,
+          session_id: d.session_id,
+          assessment_id: d.assessment_id,
+          seq: 1,
+          red_flags: d.red_flags,
+          level: d.level,
+          observations: d.observations,
+          sbar: d.sbar,
+          source: "api",
+        });
+      }
+    } catch (err) {
+      setTurnState(null);
+      setChatError(formatApiError(err));
+      onUnavailableChange(true);
+    } finally {
+      chatInFlightRef.current = false;
+      setChatBusy(false);
+    }
+  }
+
+  async function replyLiveApi(answer: ObservationState) {
+    if (
+      !activeApiCase ||
+      !activeSessionId ||
+      chatInFlightRef.current ||
+      !turnState
+    ) {
+      return;
+    }
+
+    chatInFlightRef.current = true;
+    setChatBusy(true);
+    setChatError("");
+    setLastPendingAnswer(answer);
+
+    const stamp = Date.now();
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `user-api-${stamp}`,
+        sender: "user",
+        text: `${OBSERVATION_LABELS[answer]} (${answer})`,
+        answerState: answer,
+        turn: turnState.turn_count,
+      },
+    ]);
+
+    try {
+      const res = await sendTriageMessage({
+        case: activeApiCase,
+        session_id: activeSessionId,
+        answer,
+      });
+
+      if (!res.ok) {
+        // HTTP 503: giữ nguyên session_id để người dùng có thể thử gửi lại lượt vừa lỗi
+        setTurnState((prev) => ({
+          ...res.unavailableTurn,
+          isFixture: false,
+          clusterLabel: prev?.clusterLabel ?? `API (${activeApiCase})`,
+          session_id: activeSessionId,
+          turn_count: prev?.turn_count ?? 0,
+          max_turns: prev?.max_turns ?? MAX_CONVERSATION_TURNS,
+          note: "HTTP 503: phiên trước vẫn được giữ nguyên trên backend, không ghi nhận lượt thất bại.",
+        }));
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `sys-503-${Date.now()}`,
+            sender: "system",
+            text: res.unavailableTurn.action_messages[0],
+            stage: "unavailable",
+            turn: turnState.turn_count,
+          },
+        ]);
+        onUnavailableChange(true);
+        return;
+      }
+
+      setLastPendingAnswer(null);
+      const d = res.data;
+      const nextState: ConversationTurnState = {
+        ...d,
+        isFixture: false,
+        clusterLabel: `API trực tiếp · ${SCENARIO_LABELS[activeApiCase]}`,
+        suggestedScenario: activeApiCase,
+      };
+      setTurnState(nextState);
+      onUnavailableChange(false);
+
+      const replyText =
+        d.stage === "questioning"
+          ? d.questions.join(" ")
+          : d.stage === "emergency"
+            ? d.action_messages[0] ||
+              "Phát hiện cờ đỏ mô phỏng — đã dừng hỏi."
+            : `Hoàn tất phân luồng API: ${d.level ? CARE_LEVEL_LABELS[d.level] : ""} (${d.level ?? "—"}).`;
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `asst-api-${Date.now()}`,
+          sender: "assistant",
+          text: replyText,
+          stage: d.stage,
+          turn: d.turn_count,
+        },
+      ]);
+
+      if (d.stage === "emergency") {
+        onEmergencyChange({
+          redFlags: d.red_flags,
+          messages: d.action_messages,
+          trigger: `live-chat-mid-${Date.now()}`,
+        });
+      }
+
+      if (d.level && d.episode_id && d.assessment_id) {
+        onApiEpisodeCreated?.({
+          episode_id: d.episode_id,
+          session_id: d.session_id,
+          assessment_id: d.assessment_id,
+          seq: 1,
+          red_flags: d.red_flags,
+          level: d.level,
+          observations: d.observations,
+          sbar: d.sbar,
+          source: "api",
+        });
+      }
+    } catch (err) {
+      if (err instanceof ApiClientError && err.status === 409) {
+        setChatError(
+          "Phiên hội thoại đã chốt hoặc đã đạt giới hạn 5 lượt (HTTP 409). Hãy đặt lại để bắt đầu phiên mới.",
+        );
+      } else {
+        setChatError(formatApiError(err));
+      }
+    } finally {
+      chatInFlightRef.current = false;
+      setChatBusy(false);
+    }
   }
 
   function startScenario(id: SimulationScenarioId) {
@@ -55,6 +353,10 @@ export default function ChatFrame({
       SIMULATION_SCENARIOS.find((s) => s.id === id) ?? SIMULATION_SCENARIOS[0];
     const next = startSimulatedConversation(id);
     setSelectedId(id);
+    setActiveApiCase(null);
+    setActiveSessionId(null);
+    setLastPendingAnswer(null);
+    setChatError("");
     setTurnState(next);
 
     const log: ConversationMessage[] = [
@@ -107,7 +409,10 @@ export default function ChatFrame({
     setMessages(log);
   }
 
-  function reply(answer: ObservationState, forceRedFlagInterrupt = false) {
+  function replyFixture(
+    answer: ObservationState,
+    forceRedFlagInterrupt = false,
+  ) {
     if (!selectedId || !turnState || turnState.stage !== "questioning") return;
     const next = advanceSimulatedConversation(
       selectedId,
@@ -187,19 +492,54 @@ export default function ChatFrame({
             Hội thoại sàng lọc mô phỏng (4 stage · tối đa 5 lượt)
           </h2>
           <p className="mt-1 text-xs text-slate-600 sm:text-sm">
-            Đồng bộ schema <code>TriageTurnOutput</code> (P1) và{" "}
-            <code>Message</code> (P3). Chưa gọi LLM thật, chưa có route{" "}
-            <code>POST /triage/message</code> trên <code>main</code>.
+            {useLiveApi ? (
+              <>
+                Đang kết nối trực tiếp{" "}
+                <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">
+                  POST /triage/message
+                </code>{" "}
+                (backend lưu phiên &amp; triệu chứng vào DB; vẫn dùng câu mẫu
+                giả lập, không gọi LLM thật).
+              </>
+            ) : (
+              <>
+                Đồng bộ schema <code>TriageTurnOutput</code> (P1) và{" "}
+                <code>Message</code> (P3). Chưa gọi LLM thật;{" "}
+                {hasConversationApi
+                  ? "bạn đang chọn xem bộ fixture cục bộ."
+                  : "backend hiện tại chưa mở POST /triage/message nên tự động dùng fixture."}
+              </>
+            )}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <SimulationBadge
-            mode="fixture"
-            label="Hội thoại Fixture mô phỏng"
+            mode={useLiveApi ? "api" : "fixture"}
+            label={
+              useLiveApi
+                ? "API trực tiếp • POST /triage/message"
+                : "Hội thoại Fixture mô phỏng"
+            }
           />
+          {hasConversationApi && apiOnline && (
+            <button
+              type="button"
+              disabled={chatBusy}
+              onClick={() => {
+                resetChat();
+                setMode((m) => (m === "auto" ? "fixture" : "auto"));
+              }}
+              className="rounded-lg border border-teal-300 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-950 hover:bg-teal-100"
+            >
+              {mode === "auto"
+                ? "Chuyển thử Fixture cục bộ"
+                : "Dùng API POST /triage/message"}
+            </button>
+          )}
           {turnState && (
             <button
               type="button"
+              disabled={chatBusy}
               onClick={resetChat}
               className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
             >
@@ -209,59 +549,120 @@ export default function ChatFrame({
         </div>
       </div>
 
-      {/* Chọn kịch bản hội thoại mô phỏng */}
+      {/* Bộ nút khởi tạo */}
       <div className="mt-4">
         <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
-          Chọn cụm tình huống mẫu để bắt đầu
+          {useLiveApi
+            ? "Chọn ca mẫu gửi trực tiếp POST /triage/message"
+            : "Chọn cụm tình huống fixture để bắt đầu"}
         </p>
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          {SIMULATION_SCENARIOS.map((item) => {
-            const active = selectedId === item.id;
-            const isDanger = item.id === "chest_pain_alert";
-            const isUnavail = item.id === "service_unavailable";
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => startScenario(item.id)}
-                className={`rounded-xl border p-3 text-left transition ${
-                  active
-                    ? isDanger
-                      ? "border-red-600 bg-red-50 ring-1 ring-red-400"
-                      : isUnavail
-                        ? "border-slate-600 bg-slate-100 ring-1 ring-slate-400"
+
+        {useLiveApi ? (
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            {API_CONVERSATION_CASES.map((item) => {
+              const active = activeApiCase === item.caseId;
+              const isDanger = item.caseId === "alert";
+              return (
+                <button
+                  key={item.caseId}
+                  type="button"
+                  disabled={chatBusy || busy}
+                  onClick={() => startLiveApiCase(item.caseId)}
+                  className={`rounded-xl border p-3 text-left transition ${
+                    active
+                      ? isDanger
+                        ? "border-red-600 bg-red-50 ring-1 ring-red-400"
                         : "border-teal-700 bg-teal-50 ring-1 ring-teal-500"
-                    : isDanger
-                      ? "border-red-200 bg-red-50/40 hover:bg-red-50"
-                      : isUnavail
-                        ? "border-slate-300 bg-slate-50 hover:bg-slate-100"
+                      : isDanger
+                        ? "border-red-200 bg-red-50/40 hover:bg-red-50"
                         : "border-slate-200 bg-white hover:bg-teal-50/50"
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  }`}
+                >
                   <span
                     className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
                       isDanger
                         ? "bg-red-100 text-red-800"
-                        : isUnavail
-                          ? "bg-slate-200 text-slate-800"
-                          : "bg-teal-100 text-teal-900"
+                        : "bg-teal-100 text-teal-900"
                     }`}
                   >
-                    {item.shortTag}
+                    {item.tag}
                   </span>
-                </div>
-                <p className="mt-1.5 text-sm font-bold text-slate-900">
-                  {item.title}
-                </p>
-                <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
-                  {item.summary}
-                </p>
-              </button>
-            );
-          })}
-        </div>
+                  <p className="mt-1.5 text-sm font-bold text-slate-900">
+                    {item.title}
+                  </p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
+                    {item.summary}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {SIMULATION_SCENARIOS.map((item) => {
+              const active = selectedId === item.id;
+              const isDanger = item.id === "chest_pain_alert";
+              const isUnavail = item.id === "service_unavailable";
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => startScenario(item.id)}
+                  className={`rounded-xl border p-3 text-left transition ${
+                    active
+                      ? isDanger
+                        ? "border-red-600 bg-red-50 ring-1 ring-red-400"
+                        : isUnavail
+                          ? "border-slate-600 bg-slate-100 ring-1 ring-slate-400"
+                          : "border-teal-700 bg-teal-50 ring-1 ring-teal-500"
+                      : isDanger
+                        ? "border-red-200 bg-red-50/40 hover:bg-red-50"
+                        : isUnavail
+                          ? "border-slate-300 bg-slate-50 hover:bg-slate-100"
+                          : "border-slate-200 bg-white hover:bg-teal-50/50"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                        isDanger
+                          ? "bg-red-100 text-red-800"
+                          : isUnavail
+                            ? "bg-slate-200 text-slate-800"
+                            : "bg-teal-100 text-teal-900"
+                      }`}
+                    >
+                      {item.shortTag}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-sm font-bold text-slate-900">
+                    {item.title}
+                  </p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
+                    {item.summary}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
+
+      {chatBusy && (
+        <div className="mt-4">
+          <LoadingState label="Đang gửi lượt hội thoại tới POST /triage/message…" />
+        </div>
+      )}
+
+      {chatError && (
+        <div
+          role="alert"
+          className="mt-4 rounded-xl border border-slate-300 bg-slate-100 p-3.5 text-sm text-slate-900"
+        >
+          <p className="font-bold">Không thể xử lý lượt hội thoại</p>
+          <p className="mt-1 text-xs text-slate-700">{chatError}</p>
+        </div>
+      )}
 
       {/* Thanh tiến độ lượt hỏi */}
       {turnState && (
@@ -273,6 +674,15 @@ export default function ChatFrame({
                 {turnState.stage}
               </code>{" "}
               · {turnState.clusterLabel}
+              {turnState.session_id && (
+                <>
+                  {" "}
+                  · Phiên{" "}
+                  <code className="rounded bg-white px-1.5 py-0.5 font-mono text-slate-900">
+                    {turnState.session_id.slice(0, 8)}
+                  </code>
+                </>
+              )}
             </span>
             <span>
               Lượt hỏi {currentTurn}/{maxTurns}
@@ -307,9 +717,9 @@ export default function ChatFrame({
       >
         {messages.length === 0 ? (
           <p className="text-sm text-slate-600">
-            Chọn một cụm tình huống mẫu ở trên để xem quy trình hỏi đáp 1 câu
-            mỗi lượt, tách biệt <strong>Có / Không / Chưa rõ</strong>, cắt ngang
-            cờ đỏ và xử lý <code>unavailable</code>.
+            {useLiveApi
+              ? "Chọn một ca mẫu phía trên để mở phiên hội thoại trực tiếp trên FastAPI (tách biệt Có / Không / Chưa rõ, tối đa 5 lượt, cắt ngang cờ đỏ)."
+              : "Chọn một cụm tình huống mẫu ở trên để xem quy trình hỏi đáp 1 câu mỗi lượt, tách biệt Có / Không / Chưa rõ, cắt ngang cờ đỏ và xử lý unavailable."}
           </p>
         ) : (
           messages.map((m) => {
@@ -336,7 +746,9 @@ export default function ChatFrame({
                       ? "Bạn (mô phỏng)"
                       : isSys
                         ? "Hệ thống"
-                        : "MediPath (mô phỏng)"}
+                        : useLiveApi
+                          ? "MediPath API (mô phỏng)"
+                          : "MediPath (mô phỏng)"}
                   </p>
                   <p>{m.text}</p>
                 </div>
@@ -356,32 +768,49 @@ export default function ChatFrame({
           <div className="mt-2.5 flex flex-wrap gap-2.5">
             <button
               type="button"
-              onClick={() => reply("present")}
+              disabled={chatBusy}
+              onClick={() =>
+                useLiveApi && !turnState.isFixture
+                  ? replyLiveApi("present")
+                  : replyFixture("present")
+              }
               className="rounded-xl border border-emerald-400 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-100"
             >
               ✓ Có (present)
             </button>
             <button
               type="button"
-              onClick={() => reply("absent")}
+              disabled={chatBusy}
+              onClick={() =>
+                useLiveApi && !turnState.isFixture
+                  ? replyLiveApi("absent")
+                  : replyFixture("absent")
+              }
               className="rounded-xl border border-slate-400 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100"
             >
               ✕ Không (absent)
             </button>
             <button
               type="button"
-              onClick={() => reply("unknown")}
+              disabled={chatBusy}
+              onClick={() =>
+                useLiveApi && !turnState.isFixture
+                  ? replyLiveApi("unknown")
+                  : replyFixture("unknown")
+              }
               className="rounded-xl border border-amber-400 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100"
             >
               ? Chưa rõ (unknown)
             </button>
-            <button
-              type="button"
-              onClick={() => reply("present", true)}
-              className="rounded-xl border border-red-300 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-800 hover:bg-red-100"
-            >
-              ⚠ Thử cờ đỏ giữa phiên
-            </button>
+            {turnState.isFixture && (
+              <button
+                type="button"
+                onClick={() => replyFixture("present", true)}
+                className="rounded-xl border border-red-300 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-800 hover:bg-red-100"
+              >
+                ⚠ Thử cờ đỏ giữa phiên
+              </button>
+            )}
           </div>
           {turnState.note && (
             <p className="mt-2 text-xs text-slate-700">{turnState.note}</p>
@@ -402,25 +831,46 @@ export default function ChatFrame({
             {turnState.action_messages[0]}
           </p>
           <p className="mt-2 text-xs text-slate-600">
-            Đã xóa kết quả phân luồng cũ (không mặc định màu xanh). Hãy thử lại
-            hoặc liên hệ cơ sở y tế nếu cần kiểm tra.
+            Đã xóa kết quả phân luồng cũ (không mặc định màu xanh).
+            {turnState.note ? ` ${turnState.note}` : ""}
           </p>
-          <button
-            type="button"
-            onClick={() => startScenario("cold_mild")}
-            className="mt-3 rounded-lg border border-slate-400 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-200"
-          >
-            Thử lại với kịch bản mẫu khác
-          </button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {!turnState.isFixture &&
+              activeApiCase &&
+              activeSessionId &&
+              lastPendingAnswer && (
+                <button
+                  type="button"
+                  disabled={chatBusy}
+                  onClick={() => replyLiveApi(lastPendingAnswer)}
+                  className="rounded-lg border border-teal-600 bg-teal-800 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-teal-900"
+                >
+                  Thử gửi lại lượt vừa rồi ({OBSERVATION_LABELS[lastPendingAnswer]})
+                </button>
+              )}
+            <button
+              type="button"
+              disabled={chatBusy}
+              onClick={() =>
+                useLiveApi
+                  ? startLiveApiCase("home")
+                  : startScenario("cold_mild")
+              }
+              className="rounded-lg border border-slate-400 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-200"
+            >
+              Thử lại với kịch bản mẫu khác
+            </button>
+          </div>
         </div>
       )}
 
-      {/* Tóm tắt quan sát & nút đồng bộ sang API đợt bệnh thật */}
+      {/* Tóm tắt quan sát & nút đồng bộ (khi dùng fixture) */}
       {turnState && turnState.stage !== "unavailable" && (
         <div className="mt-4">
           <Observations values={turnState.observations} />
-          {(turnState.stage === "classified" ||
-            turnState.stage === "emergency") &&
+          {turnState.isFixture &&
+            (turnState.stage === "classified" ||
+              turnState.stage === "emergency") &&
             turnState.suggestedScenario && (
               <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
                 <span className="text-xs text-slate-700">
@@ -444,6 +894,18 @@ export default function ChatFrame({
                     : "API chưa kết nối — chưa thể ghi đợt"}
                 </button>
               </div>
+            )}
+          {!turnState.isFixture &&
+            turnState.episode_id &&
+            (turnState.stage === "classified" ||
+              turnState.stage === "emergency") && (
+              <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-900">
+                ✓ Đã ghi đợt bệnh{" "}
+                <code className="font-mono">
+                  {turnState.episode_id.slice(0, 8)}
+                </code>{" "}
+                lên API và đồng bộ vào khu vực Kết quả / Timeline phía trên.
+              </p>
             )}
         </div>
       )}
