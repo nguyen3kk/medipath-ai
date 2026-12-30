@@ -23,12 +23,12 @@ Agent ghi theo từng vai trò sau khi kiểm tra code. Phần bên dưới do s
 
 | Phạm vi | Tổng | TODO | IN_PROGRESS | BLOCKED | REVIEW | DONE | Đã nghiệm thu |
 |---|---|---|---|---|---|---|---|
-| Toàn bộ việc đã ghi | 5 | 1 | 0 | 0 | 4 | 0 | 0% |
+| Toàn bộ việc đã ghi | 5 | 0 | 0 | 0 | 5 | 0 | 0% |
 | Ngày 1 | 2 | 0 | 0 | 0 | 2 | 0 | 0% |
 | Ngày 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
 | Ngày 3 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
-| Ngày 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
-| AI | 5 | 1 | 0 | 0 | 4 | 0 | 0% |
+| Ngày 4 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
+| AI | 5 | 0 | 0 | 0 | 5 | 0 | 0% |
 | FE | 0 | 0 | 0 | 0 | 0 | 0 | — |
 | BE | 0 | 0 | 0 | 0 | 0 | 0 | — |
 
@@ -57,4 +57,4 @@ Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ 
 
 | ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
 |---|---|---|---|---|---|---|
-| D4-AI-001 | AI | Chạy bộ đánh giá 18 kịch bản (gồm TC01-TC06 phạm vi AI) và xuất báo cáo ai/evaluation/ | P0 | TODO | D3-AI-001 | — |
+| D4-AI-001 | AI | Chạy bộ đánh giá 18 kịch bản (gồm TC01-TC06 phạm vi AI) và xuất báo cáo ai/evaluation/ | P0 | REVIEW | D3-AI-001 | ai/evaluation/scenarios.json, ai/evaluation/run_eval.py, ai/evaluation/results.json, ai/evaluation/results.md, ai/tests/test_evaluation.py; eval 18/18 PASS (simulated, avg 2.785ms, max 8.762ms, 0/18 real model); pytest -> 103 passed; scripts.check -> 10 paths |

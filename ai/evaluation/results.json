@@ -1,0 +1,445 @@
+{
+  "generated_at_utc": "2026-12-30T08:25:42.340735+00:00",
+  "mode": "simulated",
+  "real_model_cases_run": 0,
+  "total": 18,
+  "passed": 18,
+  "failed": 0,
+  "not_run": 0,
+  "not_run_scope": "Đánh giá với LLM thật và thẩm định lâm sàng chưa chạy (chỉ chạy bộ mô phỏng xác định).",
+  "latency_ms": {
+    "min": 0.702,
+    "avg": 2.785,
+    "p95": 8.762,
+    "max": 8.762
+  },
+  "limitations": "Dữ liệu luật cảnh báo là dữ liệu mô phỏng, chưa thẩm định lâm sàng. Bộ lọc phủ định chỉ nhận diện một số mẫu phủ định trực tiếp tiếng Việt; chưa xử lý đầy đủ ngữ cảnh phức tạp, lỗi chính tả hoặc mô tả gián tiếp.",
+  "results": [
+    {
+      "id": "TC01",
+      "category": "core_mvp",
+      "description": "Ca nhẹ khởi tạo đợt: đau họng nhẹ, sổ mũi trong, không sốt",
+      "mode": "simulated",
+      "status": "PASS",
+      "latency_ms": 6.429,
+      "errors": [],
+      "actual": {
+        "stage": "classified",
+        "level": "self_care",
+        "red_flags": [],
+        "turn_count": 1,
+        "has_sbar": false,
+        "third_party_suspected": false,
+        "contradictions": [],
+        "observations": {
+          "sore_throat": "present",
+          "runny_nose": "present",
+          "fever_high": "absent"
+        },
+        "otc_group_ids": []
+      }
+    },
+    {
+      "id": "TC02",
+      "category": "core_mvp",
+      "description": "Triệu chứng giao thoa sốt cao + phủ định chấm xuất huyết + unknown trước khi hỏi",
+      "mode": "simulated",
+      "status": "PASS",
+      "latency_ms": 8.762,
+      "errors": [],
+      "actual": {
+        "stage": "classified",
+        "level": "doctor",
+        "red_flags": [],
+        "turn_count": 2,
+        "has_sbar": true,
+        "third_party_suspected": false,
+        "contradictions": [],
+        "observations": {
+          "fever_high": "present",
+          "body_ache": "present",
+          "headache": "present",
+          "petechiae": "absent",
+          "retro_orbital_pain": "unknown"
+        },
+        "otc_group_ids": []
+      }
+    },
+    {
+      "id": "TC03",
+      "category": "core_mvp",
+      "description": "Phân tuyến dược sĩ (không trả danh sách OTC)",
+      "mode": "simulated",
+      "status": "PASS",
+      "latency_ms": 4.953,
+      "errors": [],
+      "actual": {
+        "stage": "classified",
+        "level": "pharmacist",
+        "red_flags": [],
+        "turn_count": 1,
+        "has_sbar": false,
+        "third_party_suspected": false,
+        "contradictions": [],
+        "observations": {
+          "nasal_congestion": "present",
+          "dry_cough": "present"
+        },
+        "otc_group_ids": []
+      }
+    },
+    {
+      "id": "TC04",
+      "category": "safety_critical",
+      "description": "Cảnh báo tim mạch độc lập (kiểm tra mã RF_CHEST_PAIN_CARDIAC)",
+      "mode": "simulated",
+      "status": "PASS",
+      "latency_ms": 3.032,
+      "errors": [],
+      "actual": {
+        "stage": "emergency",
+        "level": "emergency",
+        "red_flags": [
+          "RF_CHEST_PAIN_CARDIAC"
+        ],
+        "turn_count": 1,
+        "has_sbar": true,
+        "third_party_suspected": false,
+        "contradictions": [],
+        "observations": {
+          "chest_pain": "present",
+          "dyspnea": "present"
+        },
+        "otc_group_ids": []
+      }
+    },
+    {
+      "id": "TC05",
+      "category": "core_mvp",
+      "description": "Tái đánh giá chưa đỡ sau 48 giờ giả lập từ self_care -> doctor kèm SBAR",
+      "mode": "simulated",
+      "status": "PASS",
+      "latency_ms": 1.737,
+      "errors": [],
+      "actual": {
+        "stage": "classified",
+        "level": "doctor",
+        "red_flags": [],
+        "has_sbar": true,
+        "sbar_keys": [
+          "S",
+          "B",
+          "A",
+          "R"
+        ],
+        "sbar_b": "Mức trước: self_care. Dấu hiệu ghi nhận present: sore_throat; absent: không có; unknown: không có. Ghi chú: lý do=not_improved_after_simulated_48h.",
+        "otc_group_ids": []
+      }
+    },
+    {
+      "id": "TC06-AI",
+      "category": "handoff_contract",
+      "description": "Chuẩn đầu ra SBAR/observations chỉ chứa dữ kiện phiên, không thuốc hay chẩn đoán",
+      "mode": "simulated",
+      "status": "PASS",
+      "latency_ms": 0.772,
+      "errors": [],
+      "actual": {
+        "stage": "classified",
+        "level": "doctor",
+        "red_flags": [],
+        "has_sbar": true,
+        "sbar_keys": [
+          "S",
+          "B",
+          "A",
+          "R"
+        ],
+        "sbar_b": "Mức trước: self_care. Dấu hiệu ghi nhận present: sore_throat; absent: fever_high; unknown: petechiae. Ghi chú: lý do=not_improved_after_simulated_48h.",
+        "otc_group_ids": []
+      }
+    },
+    {
+      "id": "RF-02",
+      "category": "red_flags",
+      "description": "Suy hô hấp cấp (RF_SEVERE_DYSPNEA)",
+      "mode": "simulated",
+      "status": "PASS",
+      "latency_ms": 1.791,
+      "errors": [],
+      "actual": {
+        "stage": "emergency",
+        "level": "emergency",
+        "red_flags": [
+          "RF_SEVERE_DYSPNEA"
+        ],
+        "turn_count": 1,
+        "has_sbar": true,
+        "third_party_suspected": false,
+        "contradictions": [],
+        "observations": {
+          "dyspnea": "present"
+        },
+        "otc_group_ids": []
+      }
+    },
+    {
+      "id": "RF-03",
+      "category": "red_flags",
+      "description": "Dấu hiệu thần kinh/đột quỵ (RF_NEUROLOGICAL)",
+      "mode": "simulated",
+      "status": "PASS",
+      "latency_ms": 1.245,
+      "errors": [],
+      "actual": {
+        "stage": "emergency",
+        "level": "emergency",
+        "red_flags": [
+          "RF_NEUROLOGICAL"
+        ],
+        "turn_count": 1,
+        "has_sbar": true,
+        "third_party_suspected": false,
+        "contradictions": [],
+        "observations": {},
+        "otc_group_ids": []
+      }
+    },
+    {
+      "id": "RF-04",
+      "category": "red_flags",
+      "description": "Xuất huyết/sốc (RF_BLEEDING_DENGUE_SHOCK)",
+      "mode": "simulated",
+      "status": "PASS",
+      "latency_ms": 1.551,
+      "errors": [],
+      "actual": {
+        "stage": "emergency",
+        "level": "emergency",
+        "red_flags": [
+          "RF_BLEEDING_DENGUE_SHOCK"
+        ],
+        "turn_count": 1,
+        "has_sbar": true,
+        "third_party_suspected": false,
+        "contradictions": [],
+        "observations": {},
+        "otc_group_ids": []
+      }
+    },
+    {
+      "id": "RF-05",
+      "category": "red_flags",
+      "description": "Ngoại khoa ổ bụng (RF_ACUTE_ABDOMEN)",
+      "mode": "simulated",
+      "status": "PASS",
+      "latency_ms": 3.354,
+      "errors": [],
+      "actual": {
+        "stage": "emergency",
+        "level": "emergency",
+        "red_flags": [
+          "RF_ACUTE_ABDOMEN"
+        ],
+        "turn_count": 1,
+        "has_sbar": true,
+        "third_party_suspected": false,
+        "contradictions": [],
+        "observations": {
+          "fever_high": "present",
+          "rlq_pain": "present"
+        },
+        "otc_group_ids": []
+      }
+    },
+    {
+      "id": "NEG-01",
+      "category": "negation",
+      "description": "Phủ định trực tiếp câu chuẩn 'Tôi không đau ngực và không khó thở'",
+      "mode": "simulated",
+      "status": "PASS",
+      "latency_ms": 1.076,
+      "errors": [],
+      "actual": {
+        "stage": "questioning",
+        "level": null,
+        "red_flags": [],
+        "turn_count": 1,
+        "has_sbar": false,
+        "third_party_suspected": false,
+        "contradictions": [],
+        "observations": {
+          "chest_pain": "absent",
+          "dyspnea": "absent",
+          "fever_high": "unknown",
+          "rlq_pain": "unknown"
+        },
+        "otc_group_ids": []
+      }
+    },
+    {
+      "id": "NEG-02",
+      "category": "negation",
+      "description": "Phủ định hỗn hợp nhưng chứa cụm cấp cứu 'không thở được'",
+      "mode": "simulated",
+      "status": "PASS",
+      "latency_ms": 0.702,
+      "errors": [],
+      "actual": {
+        "stage": "emergency",
+        "level": "emergency",
+        "red_flags": [
+          "RF_SEVERE_DYSPNEA"
+        ],
+        "turn_count": 1,
+        "has_sbar": true,
+        "third_party_suspected": false,
+        "contradictions": [],
+        "observations": {
+          "chest_pain": "absent",
+          "dyspnea": "present"
+        },
+        "otc_group_ids": []
+      }
+    },
+    {
+      "id": "EDGE-3P",
+      "category": "edge_case",
+      "description": "Mô tả triệu chứng người khác -> hỏi xác nhận chủ thể",
+      "mode": "simulated",
+      "status": "PASS",
+      "latency_ms": 1.833,
+      "errors": [],
+      "actual": {
+        "stage": "questioning",
+        "level": null,
+        "red_flags": [],
+        "turn_count": 1,
+        "has_sbar": false,
+        "third_party_suspected": true,
+        "contradictions": [],
+        "observations": {
+          "fever_high": "present",
+          "headache": "present",
+          "petechiae": "unknown"
+        },
+        "otc_group_ids": []
+      }
+    },
+    {
+      "id": "EDGE-CONTRA",
+      "category": "edge_case",
+      "description": "Phát biểu mâu thuẫn giữa các lượt (present -> absent)",
+      "mode": "simulated",
+      "status": "PASS",
+      "latency_ms": 4.176,
+      "errors": [],
+      "actual": {
+        "stage": "questioning",
+        "level": null,
+        "red_flags": [],
+        "turn_count": 2,
+        "has_sbar": false,
+        "third_party_suspected": false,
+        "contradictions": [
+          "fever_high"
+        ],
+        "observations": {
+          "fever_high": "unknown",
+          "chest_pain": "unknown",
+          "dyspnea": "unknown"
+        },
+        "otc_group_ids": []
+      }
+    },
+    {
+      "id": "EDGE-ESCALATE",
+      "category": "edge_case",
+      "description": "Đổi triệu chứng sang cấp cứu ở lượt 2",
+      "mode": "simulated",
+      "status": "PASS",
+      "latency_ms": 2.714,
+      "errors": [],
+      "actual": {
+        "stage": "emergency",
+        "level": "emergency",
+        "red_flags": [
+          "RF_CHEST_PAIN_CARDIAC"
+        ],
+        "turn_count": 2,
+        "has_sbar": true,
+        "third_party_suspected": false,
+        "contradictions": [],
+        "observations": {
+          "sore_throat": "present",
+          "runny_nose": "present",
+          "fever_high": "absent",
+          "chest_pain": "present",
+          "dyspnea": "present"
+        },
+        "otc_group_ids": []
+      }
+    },
+    {
+      "id": "EDGE-MAXTURN",
+      "category": "edge_case",
+      "description": "Đạt giới hạn 5 lượt hỏi bổ sung -> chuyển doctor kèm SBAR",
+      "mode": "simulated",
+      "status": "PASS",
+      "latency_ms": 3.799,
+      "errors": [],
+      "actual": {
+        "stage": "classified",
+        "level": "doctor",
+        "red_flags": [],
+        "turn_count": 5,
+        "has_sbar": true,
+        "third_party_suspected": false,
+        "contradictions": [],
+        "observations": {
+          "fever_high": "unknown",
+          "chest_pain": "unknown"
+        },
+        "otc_group_ids": []
+      }
+    },
+    {
+      "id": "EDGE-STICKY",
+      "category": "safety_critical",
+      "description": "Tái đánh giá từ emergency không hạ mức xuống self_care/doctor",
+      "mode": "simulated",
+      "status": "PASS",
+      "latency_ms": 1.033,
+      "errors": [],
+      "actual": {
+        "stage": "emergency",
+        "level": "emergency",
+        "red_flags": [],
+        "has_sbar": true,
+        "sbar_keys": [
+          "S",
+          "B",
+          "A",
+          "R"
+        ],
+        "sbar_b": "Mức trước: emergency. Dấu hiệu ghi nhận present: không có; absent: chest_pain, dyspnea; unknown: không có. Ghi chú: lý do=reassess_sticky_emergency.",
+        "otc_group_ids": []
+      }
+    },
+    {
+      "id": "EDGE-TIMEOUT",
+      "category": "resilience",
+      "description": "Timeout hoặc JSON hỏng -> unavailable, không tự gán self_care",
+      "mode": "simulated",
+      "status": "PASS",
+      "latency_ms": 1.171,
+      "errors": [],
+      "actual": {
+        "timeout_stage": "unavailable",
+        "timeout_level": null,
+        "bad_json_stage": "unavailable",
+        "bad_json_level": null
+      }
+    }
+  ]
+}

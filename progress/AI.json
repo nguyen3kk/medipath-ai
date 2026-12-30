@@ -122,17 +122,29 @@
   "D4-AI-001": {
     "id": "D4-AI-001",
     "role": "AI",
-    "status": "TODO",
+    "status": "REVIEW",
     "title": "Chạy bộ đánh giá 18 kịch bản (gồm TC01-TC06 phạm vi AI) và xuất báo cáo ai/evaluation/",
     "priority": "P0",
     "depends": "D3-AI-001",
-    "evidence": "",
+    "evidence": "ai/evaluation/scenarios.json, ai/evaluation/run_eval.py, ai/evaluation/results.json, ai/evaluation/results.md, ai/tests/test_evaluation.py; eval 18/18 PASS (simulated, avg 2.785ms, max 8.762ms, 0/18 real model); pytest -> 103 passed; scripts.check -> 10 paths",
     "approval": "",
     "history": [
       {
         "utc": "2026-12-30T08:21:06.098568+00:00",
         "status": "TODO",
         "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:25:37.604363+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:26:18.652766+00:00",
+        "status": "REVIEW",
+        "evidence": "ai/evaluation/scenarios.json, ai/evaluation/run_eval.py, ai/evaluation/results.json, ai/evaluation/results.md, ai/tests/test_evaluation.py; eval 18/18 PASS (simulated, avg 2.785ms, max 8.762ms, 0/18 real model); pytest -> 103 passed; scripts.check -> 10 paths",
         "approval": ""
       }
     ]
