@@ -23,12 +23,12 @@ Agent ghi theo từng vai trò sau khi kiểm tra code. Phần bên dưới do s
 
 | Phạm vi | Tổng | TODO | IN_PROGRESS | BLOCKED | REVIEW | DONE | Đã nghiệm thu |
 |---|---|---|---|---|---|---|---|
-| Toàn bộ việc đã ghi | 5 | 2 | 0 | 0 | 3 | 0 | 0% |
+| Toàn bộ việc đã ghi | 5 | 1 | 0 | 0 | 4 | 0 | 0% |
 | Ngày 1 | 2 | 0 | 0 | 0 | 2 | 0 | 0% |
 | Ngày 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
-| Ngày 3 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
+| Ngày 3 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
 | Ngày 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
-| AI | 5 | 2 | 0 | 0 | 3 | 0 | 0% |
+| AI | 5 | 1 | 0 | 0 | 4 | 0 | 0% |
 | FE | 0 | 0 | 0 | 0 | 0 | 0 | — |
 | BE | 0 | 0 | 0 | 0 | 0 | 0 | — |
 
@@ -51,7 +51,7 @@ Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ 
 
 | ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
 |---|---|---|---|---|---|---|
-| D3-AI-001 | AI | Hoàn thiện sinh SBAR từ dữ kiện phiên, kiểm thử 16 chuyển tiếp và ca biên | P0 | TODO | D2-AI-001 | — |
+| D3-AI-001 | AI | Hoàn thiện sinh SBAR từ dữ kiện phiên, kiểm thử 16 chuyển tiếp và ca biên | P0 | REVIEW | D2-AI-001 | ai/triage/conversation.py (fix SBAR.B previous_level), ai/tests/test_edge_cases.py; pytest -> 102 passed; scripts.check -> 10 paths |
 
 ### Ngày 4
 

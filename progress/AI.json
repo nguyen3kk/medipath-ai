@@ -92,17 +92,29 @@
   "D3-AI-001": {
     "id": "D3-AI-001",
     "role": "AI",
-    "status": "TODO",
+    "status": "REVIEW",
     "title": "Hoàn thiện sinh SBAR từ dữ kiện phiên, kiểm thử 16 chuyển tiếp và ca biên",
     "priority": "P0",
     "depends": "D2-AI-001",
-    "evidence": "",
+    "evidence": "ai/triage/conversation.py (fix SBAR.B previous_level), ai/tests/test_edge_cases.py; pytest -> 102 passed; scripts.check -> 10 paths",
     "approval": "",
     "history": [
       {
         "utc": "2026-12-30T08:21:05.945303+00:00",
         "status": "TODO",
         "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:24:32.599698+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:25:13.671470+00:00",
+        "status": "REVIEW",
+        "evidence": "ai/triage/conversation.py (fix SBAR.B previous_level), ai/tests/test_edge_cases.py; pytest -> 102 passed; scripts.check -> 10 paths",
         "approval": ""
       }
     ]

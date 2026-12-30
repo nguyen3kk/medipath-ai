@@ -556,7 +556,6 @@ def run_triage_turn(
         )
         updated.red_flags = combined_flags
         updated.action_messages = combined_messages
-        updated.previous_level = "emergency"
         reason = (
             "deterministic_red_flag_override"
             if pre_check.is_emergency
@@ -567,17 +566,16 @@ def run_triage_turn(
             if combined_flags
             else "Giữ nguyên mức khẩn cấp từ phiên trước (không hạ mức)."
         )
-        return (
-            _build_emergency_output(
-                updated,
-                combined_flags,
-                combined_messages,
-                situation=situation,
-                reason=reason,
-                sbar_builder=sbar_builder,
-            ),
+        output = _build_emergency_output(
             updated,
+            combined_flags,
+            combined_messages,
+            situation=situation,
+            reason=reason,
+            sbar_builder=sbar_builder,
         )
+        updated.previous_level = "emergency"
+        return output, updated
 
     # Layer 2: Call simulated/injected adapter safely.
     active_adapter = adapter or SimulatedAdapter()
@@ -631,18 +629,16 @@ def run_triage_turn(
         )
         updated.red_flags = combined_flags
         updated.action_messages = combined_messages
-        updated.previous_level = "emergency"
-        return (
-            _build_emergency_output(
-                updated,
-                combined_flags,
-                combined_messages,
-                situation=f"Guard sau mô hình giữ mức emergency. Cờ đỏ: {', '.join(combined_flags)}.",
-                reason="post_model_emergency_guard",
-                sbar_builder=sbar_builder,
-            ),
+        output = _build_emergency_output(
             updated,
+            combined_flags,
+            combined_messages,
+            situation=f"Guard sau mô hình giữ mức emergency. Cờ đỏ: {', '.join(combined_flags)}.",
+            reason="post_model_emergency_guard",
+            sbar_builder=sbar_builder,
         )
+        updated.previous_level = "emergency"
+        return output, updated
 
     try:
         validated = TriageTurnOutput.model_validate(payload)
@@ -708,7 +704,6 @@ def reassess_triage(
         )
         base_state.red_flags = combined_flags
         base_state.action_messages = combined_messages
-        base_state.previous_level = "emergency"
         reason = (
             "reassess_red_flag_escalation"
             if red_check.is_emergency
@@ -719,17 +714,16 @@ def reassess_triage(
             if combined_flags
             else "Tái đánh giá từ mức emergency: không được phép hạ mức."
         )
-        return (
-            _build_emergency_output(
-                base_state,
-                combined_flags,
-                combined_messages,
-                situation=situation,
-                reason=reason,
-                sbar_builder=sbar_builder,
-            ),
+        output = _build_emergency_output(
             base_state,
+            combined_flags,
+            combined_messages,
+            situation=situation,
+            reason=reason,
+            sbar_builder=sbar_builder,
         )
+        base_state.previous_level = "emergency"
+        return output, base_state
 
     if not improved:
         obs, details, new_contradictions = extract_observations(
