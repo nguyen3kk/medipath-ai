@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import CareLevelCard from "../components/CareLevelCard";
 import ChatFrame from "../components/ChatFrame";
+import EmergencyBanner from "../components/EmergencyBanner";
 import History from "../components/History";
 import Observations from "../components/Observations";
 import OnboardingCard from "../components/OnboardingCard";
@@ -16,6 +18,7 @@ import {
   API_BASE_URL,
   checkHealth,
   createEpisodeShare,
+  fetchProviders,
   formatApiError,
   isAbortError,
   maskSharePath,
@@ -24,8 +27,10 @@ import {
   simulateDoctorReview,
   startTriage,
 } from "../services/api";
+import { FIXTURE_PROVIDERS } from "../services/fixtures";
 import {
   CARE_LEVEL_LABELS,
+  type ProviderItem,
   SCENARIO_LABELS,
   type Scenario,
   type ShareLinkCreated,
@@ -45,6 +50,22 @@ export default function Page() {
   const [notice, setNotice] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [historyRevision, setHistoryRevision] = useState("");
+  const [emergencyTrigger, setEmergencyTrigger] = useState("");
+  const [chatEmergency, setChatEmergency] = useState<{
+    redFlags: string[];
+    messages: string[];
+    trigger: string;
+  } | null>(null);
+
+  // Tải danh mục cơ sở độc lập, không bao giờ chặn banner cấp cứu
+  const [providers, setProviders] = useState<ProviderItem[]>([]);
+  const [providersStatus, setProvidersStatus] = useState<
+    "idle" | "loading" | "ok" | "error"
+  >("idle");
+  const [providersSource, setProvidersSource] = useState<"api" | "fixture">(
+    "api",
+  );
+  const inFlightRef = useRef(false);
 
   const probeHealth = useCallback((signal?: AbortSignal) => {
     setApiStatus("checking");
@@ -59,34 +80,71 @@ export default function Page() {
       });
   }, []);
 
+  const loadProviders = useCallback((signal?: AbortSignal) => {
+    setProvidersStatus("loading");
+    fetchProviders(signal)
+      .then((rows) => {
+        if (!signal?.aborted) {
+          setProviders(rows);
+          setProvidersSource("api");
+          setProvidersStatus("ok");
+        }
+      })
+      .catch((err) => {
+        if (!isAbortError(err) && !signal?.aborted) {
+          setProviders(FIXTURE_PROVIDERS);
+          setProvidersSource("fixture");
+          setProvidersStatus("error");
+        }
+      });
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
     probeHealth(controller.signal);
     return () => controller.abort();
   }, [probeHealth]);
 
+  useEffect(() => {
+    if (!result || (result.level !== "pharmacist" && result.level !== "doctor")) {
+      return;
+    }
+    const controller = new AbortController();
+    loadProviders(controller.signal);
+    return () => controller.abort();
+  }, [result?.episode_id, result?.seq, result?.level, loadProviders]);
+
   const id = result?.episode_id;
 
   async function handleStart(scenario: Scenario) {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     setBusy(true);
     setNotice("");
     setErrorMessage("");
+    setChatEmergency(null);
     try {
       const data = await startTriage(scenario);
       setApiStatus("online");
       setResult(data);
       setHistoryRevision(`${data.episode_id}:${data.seq}`);
+      if (data.level === "emergency") {
+        setEmergencyTrigger(`api-${data.episode_id}-${data.seq}-${Date.now()}`);
+      }
       setNotice("Đã tạo đợt mô phỏng mới trên API.");
     } catch (err) {
+      // Lỗi lượt mới: xóa kết quả cũ, không mặc định màu xanh
       setResult(null);
       setErrorMessage(formatApiError(err));
     } finally {
+      inFlightRef.current = false;
       setBusy(false);
     }
   }
 
   async function handleReassess() {
-    if (!id) return;
+    if (!id || inFlightRef.current) return;
+    inFlightRef.current = true;
     setBusy(true);
     setNotice("");
     setErrorMessage("");
@@ -95,16 +153,21 @@ export default function Page() {
       setApiStatus("online");
       setResult(data);
       setHistoryRevision(`${data.episode_id}:${data.seq}`);
+      if (data.level === "emergency") {
+        setEmergencyTrigger(`api-${data.episode_id}-${data.seq}-${Date.now()}`);
+      }
       setNotice("Đã tái đánh giá “Chưa đỡ” trong cùng mã đợt.");
     } catch (err) {
       setErrorMessage(formatApiError(err));
     } finally {
+      inFlightRef.current = false;
       setBusy(false);
     }
   }
 
   async function handleReview() {
-    if (!id) return;
+    if (!id || inFlightRef.current) return;
+    inFlightRef.current = true;
     setBusy(true);
     setNotice("");
     setErrorMessage("");
@@ -114,12 +177,14 @@ export default function Page() {
     } catch (err) {
       setErrorMessage(formatApiError(err));
     } finally {
+      inFlightRef.current = false;
       setBusy(false);
     }
   }
 
   async function handleCreateShare() {
-    if (!id) return;
+    if (!id || inFlightRef.current) return;
+    inFlightRef.current = true;
     setBusy(true);
     setNotice("");
     setErrorMessage("");
@@ -130,12 +195,14 @@ export default function Page() {
     } catch (err) {
       setErrorMessage(formatApiError(err));
     } finally {
+      inFlightRef.current = false;
       setBusy(false);
     }
   }
 
   async function handleRevokeShare() {
-    if (!link) return;
+    if (!link || inFlightRef.current) return;
+    inFlightRef.current = true;
     setBusy(true);
     setNotice("");
     setErrorMessage("");
@@ -146,24 +213,44 @@ export default function Page() {
     } catch (err) {
       setErrorMessage(formatApiError(err));
     } finally {
+      inFlightRef.current = false;
       setBusy(false);
     }
   }
 
-  const levelColor = result
-    ? {
-        self_care: "text-emerald-700",
-        pharmacist: "text-amber-800",
-        doctor: "text-orange-800",
-        emergency: "text-red-700",
-      }[result.level]
-    : "";
+  const activeEmergency =
+    result?.level === "emergency"
+      ? {
+          redFlags: result.red_flags ?? [],
+          messages: [],
+          sourceLabel: "API trực tiếp • Dữ liệu giả lập",
+          trigger: emergencyTrigger || `${result.episode_id}-${result.seq}`,
+        }
+      : chatEmergency
+        ? {
+            redFlags: chatEmergency.redFlags,
+            messages: chatEmergency.messages,
+            sourceLabel: "Hội thoại Fixture mô phỏng",
+            trigger: chatEmergency.trigger,
+          }
+        : null;
 
   return (
     <div className="min-h-screen bg-[#f0f6f5] pb-14 text-[#103c40]">
       <DisclaimerBanner apiStatus={apiStatus} />
 
       <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+        {activeEmergency && (
+          <div className="mb-5">
+            <EmergencyBanner
+              redFlags={activeEmergency.redFlags}
+              messages={activeEmergency.messages}
+              sourceLabel={activeEmergency.sourceLabel}
+              focusTrigger={activeEmergency.trigger}
+            />
+          </div>
+        )}
+
         <OnboardingCard
           acknowledged={acknowledged}
           onAcknowledge={() => setAcknowledged(true)}
@@ -184,9 +271,8 @@ export default function Page() {
             <SimulationBadge mode="api" label="Gọi API trực tiếp" />
           </div>
           <p className="mt-1.5 text-sm text-slate-600">
-            Chọn kịch bản mẫu để tạo đợt bệnh mới trực tiếp trên backend cổng
-            API. Nếu đang có link chia sẻ chưa thu hồi, hãy thu hồi trước khi mở
-            đợt mới.
+            Chọn kịch bản mẫu để tạo đợt bệnh mới trực tiếp trên backend. Nếu
+            đang có link chia sẻ chưa thu hồi, hãy thu hồi trước khi mở đợt mới.
           </p>
 
           <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -196,7 +282,15 @@ export default function Page() {
                 type="button"
                 disabled={busy || !!link}
                 onClick={() => handleStart(key)}
-                className="rounded-xl border border-teal-300 bg-teal-50/70 px-3 py-3 text-sm font-semibold text-teal-950 hover:bg-teal-100"
+                className={`rounded-xl border px-3 py-3 text-sm font-semibold transition ${
+                  key === "alert"
+                    ? "border-red-300 bg-red-50/70 text-red-900 hover:bg-red-100"
+                    : key === "handoff"
+                      ? "border-orange-300 bg-orange-50/70 text-orange-900 hover:bg-orange-100"
+                      : key === "pharmacy"
+                        ? "border-amber-300 bg-amber-50/70 text-amber-900 hover:bg-amber-100"
+                        : "border-emerald-300 bg-emerald-50/70 text-emerald-900 hover:bg-emerald-100"
+                }`}
               >
                 {SCENARIO_LABELS[key]}
               </button>
@@ -213,7 +307,7 @@ export default function Page() {
           {errorMessage && (
             <div className={busy ? "mt-3" : ""}>
               <ErrorState
-                title="Chưa thể hoàn tất thao tác phân luồng"
+                title="Chưa thể hoàn tất phân luồng"
                 message={errorMessage}
                 onRetry={() => probeHealth()}
                 retryLabel="Kiểm tra lại /health"
@@ -222,28 +316,28 @@ export default function Page() {
           )}
 
           {result ? (
-            <div className={busy || errorMessage ? "mt-4" : ""}>
+            <div className={busy || errorMessage ? "mt-4 space-y-4" : "space-y-4"}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <small className="font-mono text-xs font-semibold text-slate-600">
                   ĐỢT {id?.slice(0, 8)} · PHIÊN {result.seq}
                 </small>
-                <SimulationBadge mode={result.source ?? "api"} />
+                <span className="text-xs text-slate-500">
+                  Mã phiên hiện tại được lưu tại API
+                </span>
               </div>
-              <h2 className={`my-3 text-3xl font-bold ${levelColor}`}>
-                {CARE_LEVEL_LABELS[result.level]}
-              </h2>
-              {result.level === "emergency" && (
-                <p
-                  role="alert"
-                  className="mb-4 rounded-xl border border-red-300 bg-red-50 p-4 text-sm font-bold text-red-800"
-                >
-                  Cảnh báo mô phỏng · Dừng hỏi thêm. Nếu đây là tình huống khẩn
-                  cấp thực tế, hãy liên hệ cấp cứu địa phương ngay lập tức.
-                </p>
-              )}
+
+              <CareLevelCard
+                level={result.level}
+                source={result.source ?? "api"}
+                providers={providers}
+                providersStatus={providersStatus}
+                providersSource={providersSource}
+              />
+
               <Observations values={result.observations} />
+
               {result.sbar && (
-                <div className="mb-5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm break-words">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm break-words">
                   <p className="font-bold text-slate-900">SBAR giả lập</p>
                   {Object.entries(result.sbar).map(([k, v]) => (
                     <p key={k} className="mt-1">
@@ -252,6 +346,7 @@ export default function Page() {
                   ))}
                 </div>
               )}
+
               <div className="flex flex-wrap gap-2.5">
                 {result.level !== "emergency" && (
                   <button
@@ -318,7 +413,20 @@ export default function Page() {
           )}
         </section>
 
-        <ChatFrame />
+        <ChatFrame
+          apiOnline={apiStatus === "online"}
+          busy={busy}
+          onSyncToApi={(scenario) => handleStart(scenario)}
+          onEmergencyChange={(payload) => setChatEmergency(payload)}
+          onUnavailableChange={(active) => {
+            if (active) {
+              // Yêu cầu an toàn: khi unavailable, xóa kết quả cũ
+              setResult(null);
+              setErrorMessage("");
+              setNotice("");
+            }
+          }}
+        />
 
         <History
           api={API_BASE_URL}

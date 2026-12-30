@@ -23,13 +23,13 @@ Agent ghi theo từng vai trò sau khi kiểm tra code. Phần bên dưới do s
 
 | Phạm vi | Tổng | TODO | IN_PROGRESS | BLOCKED | REVIEW | DONE | Đã nghiệm thu |
 |---|---|---|---|---|---|---|---|
-| Toàn bộ việc đã ghi | 5 | 3 | 0 | 0 | 2 | 0 | 0% |
+| Toàn bộ việc đã ghi | 5 | 2 | 0 | 0 | 3 | 0 | 0% |
 | Ngày 1 | 2 | 0 | 0 | 0 | 2 | 0 | 0% |
-| Ngày 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
+| Ngày 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
 | Ngày 3 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
 | Ngày 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
 | AI | 0 | 0 | 0 | 0 | 0 | 0 | — |
-| FE | 5 | 3 | 0 | 0 | 2 | 0 | 0% |
+| FE | 5 | 2 | 0 | 0 | 3 | 0 | 0% |
 | BE | 0 | 0 | 0 | 0 | 0 | 0 | — |
 
 Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ đủ ba nhánh thì không dùng để báo cáo tiến độ chung.
@@ -45,7 +45,7 @@ Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ 
 
 | ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
 |---|---|---|---|---|---|---|
-| D2-FE-001 | FE | Hoàn thiện hội thoại mô phỏng (lựa chọn nhanh, giới hạn 5 lượt, unavailable) và 4 thẻ phân luồng ưu tiên banner cấp cứu | P0 | TODO | D1-FE-002 | — |
+| D2-FE-001 | FE | Hoàn thiện hội thoại mô phỏng (lựa chọn nhanh, giới hạn 5 lượt, unavailable) và 4 thẻ phân luồng ưu tiên banner cấp cứu | P0 | REVIEW | D1-FE-002 | frontend/src/components/EmergencyBanner.tsx, CareLevelCard.tsx, Observations.tsx, ChatFrame.tsx, app/page.tsx; pnpm --dir frontend build exit 0 |
 
 ### Ngày 3
 

@@ -62,17 +62,29 @@
   "D2-FE-001": {
     "id": "D2-FE-001",
     "role": "FE",
-    "status": "TODO",
+    "status": "REVIEW",
     "title": "Hoàn thiện hội thoại mô phỏng (lựa chọn nhanh, giới hạn 5 lượt, unavailable) và 4 thẻ phân luồng ưu tiên banner cấp cứu",
     "priority": "P0",
     "depends": "D1-FE-002",
-    "evidence": "",
+    "evidence": "frontend/src/components/EmergencyBanner.tsx, CareLevelCard.tsx, Observations.tsx, ChatFrame.tsx, app/page.tsx; pnpm --dir frontend build exit 0",
     "approval": "",
     "history": [
       {
         "utc": "2026-12-30T08:30:12.697787+00:00",
         "status": "TODO",
         "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:35:41.775731+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:36:22.837799+00:00",
+        "status": "REVIEW",
+        "evidence": "frontend/src/components/EmergencyBanner.tsx, CareLevelCard.tsx, Observations.tsx, ChatFrame.tsx, app/page.tsx; pnpm --dir frontend build exit 0",
         "approval": ""
       }
     ]
