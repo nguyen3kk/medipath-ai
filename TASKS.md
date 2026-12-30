@@ -23,14 +23,14 @@ Agent ghi theo từng vai trò sau khi kiểm tra code. Phần bên dưới do s
 
 | Phạm vi | Tổng | TODO | IN_PROGRESS | BLOCKED | REVIEW | DONE | Đã nghiệm thu |
 |---|---|---|---|---|---|---|---|
-| Toàn bộ việc đã ghi | 4 | 1 | 0 | 0 | 3 | 0 | 0% |
+| Toàn bộ việc đã ghi | 4 | 0 | 0 | 0 | 4 | 0 | 0% |
 | Ngày 1 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
 | Ngày 2 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
 | Ngày 3 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
-| Ngày 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0% |
+| Ngày 4 | 1 | 0 | 0 | 0 | 1 | 0 | 0% |
 | AI | 0 | 0 | 0 | 0 | 0 | 0 | — |
 | FE | 0 | 0 | 0 | 0 | 0 | 0 | — |
-| BE | 4 | 1 | 0 | 0 | 3 | 0 | 0% |
+| BE | 4 | 0 | 0 | 0 | 4 | 0 | 0% |
 
 Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ đủ ba nhánh thì không dùng để báo cáo tiến độ chung.
 
@@ -56,4 +56,4 @@ Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ 
 
 | ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
 |---|---|---|---|---|---|---|
-| D4-BE-001 | BE | Chạy ba demo tích hợp và ghi phương án dự phòng | P0 | TODO | — | — |
+| D4-BE-001 | BE | Chạy ba demo tích hợp và ghi phương án dự phòng | P0 | REVIEW | — | uv pytest 44 đạt, AI #8 114 đạt, scripts.check 11 paths. Compose sạch P1 96cf0f3 P2 5cda2bb P3 e3fa027. scripts.smoke_demo và Chrome đạt ba ca, 410, API giữ 8 đợt sau restart, lượt 5 doctor rồi 409. Khung chat FE dùng fixture, chưa thử tải đồng thời. Xem backend/README.md. |

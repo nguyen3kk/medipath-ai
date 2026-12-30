@@ -92,17 +92,29 @@
   "D4-BE-001": {
     "id": "D4-BE-001",
     "role": "BE",
-    "status": "TODO",
+    "status": "REVIEW",
     "title": "Chạy ba demo tích hợp và ghi phương án dự phòng",
     "priority": "P0",
     "depends": "",
-    "evidence": "",
+    "evidence": "uv pytest 44 đạt, AI #8 114 đạt, scripts.check 11 paths. Compose sạch P1 96cf0f3 P2 5cda2bb P3 e3fa027. scripts.smoke_demo và Chrome đạt ba ca, 410, API giữ 8 đợt sau restart, lượt 5 doctor rồi 409. Khung chat FE dùng fixture, chưa thử tải đồng thời. Xem backend/README.md.",
     "approval": "",
     "history": [
       {
         "utc": "2026-12-30T08:25:17.761639+00:00",
         "status": "TODO",
         "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:42:43.705815+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:45:56.951784+00:00",
+        "status": "REVIEW",
+        "evidence": "uv pytest 44 đạt, AI #8 114 đạt, scripts.check 11 paths. Compose sạch P1 96cf0f3 P2 5cda2bb P3 e3fa027. scripts.smoke_demo và Chrome đạt ba ca, 410, API giữ 8 đợt sau restart, lượt 5 doctor rồi 409. Khung chat FE dùng fixture, chưa thử tải đồng thời. Xem backend/README.md.",
         "approval": ""
       }
     ]
