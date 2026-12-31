@@ -18,3 +18,48 @@ Ngày là mốc của sprint, không tự đổi ngày theo thời gian máy. Xe
 ## 2. Việc kỹ thuật trong repo
 
 Agent ghi theo từng vai trò sau khi kiểm tra code. Phần bên dưới do scripts/tasks.py tổng hợp.
+
+### Tổng hợp trên nhánh hiện tại
+
+| Phạm vi | Tổng | TODO | IN_PROGRESS | BLOCKED | REVIEW | DONE | Đã nghiệm thu |
+|---|---|---|---|---|---|---|---|
+| Toàn bộ việc đã ghi | 10 | 0 | 0 | 0 | 10 | 0 | 0% |
+| Ngày 1 | 2 | 0 | 0 | 0 | 2 | 0 | 0% |
+| Ngày 2 | 2 | 0 | 0 | 0 | 2 | 0 | 0% |
+| Ngày 3 | 2 | 0 | 0 | 0 | 2 | 0 | 0% |
+| Ngày 4 | 4 | 0 | 0 | 0 | 4 | 0 | 0% |
+| AI | 0 | 0 | 0 | 0 | 0 | 0 | — |
+| FE | 10 | 0 | 0 | 0 | 10 | 0 | 0% |
+| BE | 0 | 0 | 0 | 0 | 0 | 0 | — |
+
+Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ đủ ba nhánh thì không dùng để báo cáo tiến độ chung.
+
+### Ngày 1
+
+| ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
+|---|---|---|---|---|---|---|
+| D1-FE-001 | FE | Tạo lớp gọi API NEXT_PUBLIC_API_URL, kiểu dữ liệu hợp đồng và bộ fixture mô phỏng đồng nhất P1/P3 | P0 | REVIEW | — | frontend/src/types/triage.ts, services/api.ts, services/fixtures.ts, components/StatusViews.tsx, next-env.d.ts; baseline: pnpm install --frozen-lockfile OK, pnpm build OK, pytest (py3.12) 33 passed, scripts.check 10 paths; sau sửa: pnpm --dir frontend build exit 0 |
+| D1-FE-002 | FE | Dựng màn hình giới thiệu, nhãn mô phỏng, khung chat và giữ luồng chọn 4 ca dự phòng | P0 | REVIEW | D1-FE-001 | frontend/src/components/OnboardingCard.tsx, ChatFrame.tsx, app/globals.css, app/page.tsx; pnpm --dir frontend build exit 0 |
+
+### Ngày 2
+
+| ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
+|---|---|---|---|---|---|---|
+| D2-FE-001 | FE | Hoàn thiện hội thoại mô phỏng (lựa chọn nhanh, giới hạn 5 lượt, unavailable) và 4 thẻ phân luồng ưu tiên banner cấp cứu | P0 | REVIEW | D1-FE-002 | frontend/src/components/EmergencyBanner.tsx, CareLevelCard.tsx, Observations.tsx, ChatFrame.tsx, app/page.tsx; pnpm --dir frontend build exit 0 |
+| D2-FE-002 | FE | Nối trực tiếp POST /triage/message (4 stage, 5 lượt, 503/409) kèm tự phát hiện năng lực API và fallback fixture | P0 | REVIEW | D2-FE-001 | frontend/src/types/triage.ts, services/api.ts, components/StatusViews.tsx, components/ChatFrame.tsx, app/page.tsx; pnpm --dir frontend build exit 0 (tu phat hien /openapi.json, noi POST /triage/message 200/503/409, fallback fixture) |
+
+### Ngày 3
+
+| ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
+|---|---|---|---|---|---|---|
+| D3-FE-001 | FE | Hoàn thiện lịch sử GET /episodes, timeline tái đánh giá Chưa đỡ, SBAR, tiếp nhận giả lập và vòng đời link chia sẻ 410 | P0 | REVIEW | D2-FE-001 | frontend/src/components/EpisodeTimeline.tsx, SharePanel.tsx, History.tsx, app/share/[token]/page.tsx, app/page.tsx; pnpm --dir frontend build exit 0 (routes / and /share/[token]) |
+| D3-FE-002 | FE | Mở tái đánh giá Đã đỡ/Chưa đỡ có expected_seq, khôi phục chi tiết đợt & link sau tải lại và hoàn thiện /episodes/[id], /records, /profile, /doctor | P0 | REVIEW | D3-FE-001,D2-FE-002 | frontend/src/components/EpisodeTimeline.tsx, SharePanel.tsx, History.tsx, app/page.tsx, globals.css, share/[token], episodes/[id], records, profile, doctor; pnpm --dir frontend build exit 0 |
+
+### Ngày 4
+
+| ID | Vai trò | Việc | Ưu tiên | Trạng thái | Phụ thuộc | Minh chứng |
+|---|---|---|---|---|---|---|
+| D4-FE-001 | FE | Kiểm thử trình duyệt 360px/1280px, bàn phím, mất mạng, 3 kịch bản demo và cập nhật tài liệu bàn giao docs/ui-screens.md | P0 | REVIEW | D3-FE-001 | docs/ui-screens.md; browser QA live 1280x800/360x800/keyboard/TC01-TC06/HTTP410/unavailable/offline: 0 console errors; pnpm frozen install + build exit 0; pytest (py3.12) 33 passed; scripts.check 10 paths; chua quay MP4 video |
+| D4-FE-002 | FE | Kiểm thử trình duyệt tích hợp P1+P2+P3 và cập nhật đối chiếu kế hoạch 6 tuần trong docs/ui-screens.md | P0 | REVIEW | D3-FE-002 | docs/ui-screens.md; E2E trinh duyet tich hop P1(96cf0f3)+P2(4ec9711)+P3(885dbd5) 11 paths: POST /triage/message 5 luot handoff->doctor+SBAR, alert RF_CHEST_PAIN_CARDIAC focus, Da do/Chua do expected_seq, F5 khoi phuc 3 phien & thu hoi link HTTP 204, /records /profile /doctor 1280x800 & 360x800 0 console errors; pnpm frozen+build OK (6 routes); pytest 33 passed; scripts.check 10 paths |
+| D4-FE-003 | FE | Chuẩn hóa tài liệu theo Markdown trên GitHub, bổ sung cơ sở cấp cứu has_emergency cho thẻ emergency và khóa mở đợt chat khi còn link chia sẻ | P0 | REVIEW | D4-FE-002 | CareLevelCard.tsx, ChatFrame.tsx, SharePanel.tsx, app/page.tsx, app/episodes/[id]/page.tsx, docs/ui-screens.md; pnpm frozen install + build exit 0 (6 routes); pytest (py3.12) 33 passed; scripts.check 10 paths; browser QA live: EmergencyBanner focus + Benh vien Da khoa Trung tam Dia phuong (has_emergency=true), active share expires_at + lock ca 4 nut nhanh & 4 nut POST /triage/message -> unlock sau thu hoi, 0 console errors |
+| D4-FE-004 | FE | Đồng bộ fixture theo D4-AI-002, hoàn thiện bộ slide Ngày 4 (public/slides.html) và kiểm chứng tích hợp PR #25 (bf343b6) | P0 | REVIEW | D4-FE-003 | frontend/public/slides.html, StatusViews.tsx, fixtures.ts, docs/ui-screens.md; pnpm install --frozen-lockfile OK, pnpm build OK (6 routes), pytest 33 passed, scripts.check 10 paths; live browser QA tren integration/medipath-v5 (697c359) dat: TC02 petechiae phan luong ngay 2/5 doctor+SBAR, PHIEN 2 (Chua do) & PHIEN 3 (Da do) giu nguyen petechiae khong ghi de demo_a/b/c, fixture dong bo 2/5, /slides.html 6/6 slide khong tran ngang 1280x800 & 360x800, 0 console errors |
