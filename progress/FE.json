@@ -268,5 +268,35 @@
         "approval": ""
       }
     ]
+  },
+  "D4-FE-004": {
+    "id": "D4-FE-004",
+    "role": "FE",
+    "status": "REVIEW",
+    "title": "Đồng bộ fixture theo D4-AI-002, hoàn thiện bộ slide Ngày 4 (public/slides.html) và kiểm chứng tích hợp PR #25 (bf343b6)",
+    "priority": "P0",
+    "depends": "D4-FE-003",
+    "evidence": "frontend/public/slides.html, StatusViews.tsx, fixtures.ts, docs/ui-screens.md; pnpm install --frozen-lockfile OK, pnpm build OK (6 routes), pytest 33 passed, scripts.check 10 paths; live browser QA tren integration/medipath-v5 (697c359) dat: TC02 petechiae phan luong ngay 2/5 doctor+SBAR, PHIEN 2 (Chua do) & PHIEN 3 (Da do) giu nguyen petechiae khong ghi de demo_a/b/c, fixture dong bo 2/5, /slides.html 6/6 slide khong tran ngang 1280x800 & 360x800, 0 console errors",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-31T15:59:59.268764+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-31T15:59:59.568519+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-31T16:05:22.964596+00:00",
+        "status": "REVIEW",
+        "evidence": "frontend/public/slides.html, StatusViews.tsx, fixtures.ts, docs/ui-screens.md; pnpm install --frozen-lockfile OK, pnpm build OK (6 routes), pytest 33 passed, scripts.check 10 paths; live browser QA tren integration/medipath-v5 (697c359) dat: TC02 petechiae phan luong ngay 2/5 doctor+SBAR, PHIEN 2 (Chua do) & PHIEN 3 (Da do) giu nguyen petechiae khong ghi de demo_a/b/c, fixture dong bo 2/5, /slides.html 6/6 slide khong tran ngang 1280x800 & 360x800, 0 console errors",
+        "approval": ""
+      }
+    ]
   }
 }

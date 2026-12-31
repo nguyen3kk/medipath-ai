@@ -23,13 +23,13 @@ Agent ghi theo từng vai trò sau khi kiểm tra code. Phần bên dưới do s
 
 | Phạm vi | Tổng | TODO | IN_PROGRESS | BLOCKED | REVIEW | DONE | Đã nghiệm thu |
 |---|---|---|---|---|---|---|---|
-| Toàn bộ việc đã ghi | 9 | 0 | 0 | 0 | 9 | 0 | 0% |
+| Toàn bộ việc đã ghi | 10 | 0 | 0 | 0 | 10 | 0 | 0% |
 | Ngày 1 | 2 | 0 | 0 | 0 | 2 | 0 | 0% |
 | Ngày 2 | 2 | 0 | 0 | 0 | 2 | 0 | 0% |
 | Ngày 3 | 2 | 0 | 0 | 0 | 2 | 0 | 0% |
-| Ngày 4 | 3 | 0 | 0 | 0 | 3 | 0 | 0% |
+| Ngày 4 | 4 | 0 | 0 | 0 | 4 | 0 | 0% |
 | AI | 0 | 0 | 0 | 0 | 0 | 0 | — |
-| FE | 9 | 0 | 0 | 0 | 9 | 0 | 0% |
+| FE | 10 | 0 | 0 | 0 | 10 | 0 | 0% |
 | BE | 0 | 0 | 0 | 0 | 0 | 0 | — |
 
 Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ đủ ba nhánh thì không dùng để báo cáo tiến độ chung.
@@ -62,3 +62,4 @@ Chỉ tính các task đã ghi trong bản làm việc này. Chưa đồng bộ 
 | D4-FE-001 | FE | Kiểm thử trình duyệt 360px/1280px, bàn phím, mất mạng, 3 kịch bản demo và cập nhật tài liệu bàn giao docs/ui-screens.md | P0 | REVIEW | D3-FE-001 | docs/ui-screens.md; browser QA live 1280x800/360x800/keyboard/TC01-TC06/HTTP410/unavailable/offline: 0 console errors; pnpm frozen install + build exit 0; pytest (py3.12) 33 passed; scripts.check 10 paths; chua quay MP4 video |
 | D4-FE-002 | FE | Kiểm thử trình duyệt tích hợp P1+P2+P3 và cập nhật đối chiếu kế hoạch 6 tuần trong docs/ui-screens.md | P0 | REVIEW | D3-FE-002 | docs/ui-screens.md; E2E trinh duyet tich hop P1(96cf0f3)+P2(4ec9711)+P3(885dbd5) 11 paths: POST /triage/message 5 luot handoff->doctor+SBAR, alert RF_CHEST_PAIN_CARDIAC focus, Da do/Chua do expected_seq, F5 khoi phuc 3 phien & thu hoi link HTTP 204, /records /profile /doctor 1280x800 & 360x800 0 console errors; pnpm frozen+build OK (6 routes); pytest 33 passed; scripts.check 10 paths |
 | D4-FE-003 | FE | Chuẩn hóa tài liệu theo Markdown trên GitHub, bổ sung cơ sở cấp cứu has_emergency cho thẻ emergency và khóa mở đợt chat khi còn link chia sẻ | P0 | REVIEW | D4-FE-002 | CareLevelCard.tsx, ChatFrame.tsx, SharePanel.tsx, app/page.tsx, app/episodes/[id]/page.tsx, docs/ui-screens.md; pnpm frozen install + build exit 0 (6 routes); pytest (py3.12) 33 passed; scripts.check 10 paths; browser QA live: EmergencyBanner focus + Benh vien Da khoa Trung tam Dia phuong (has_emergency=true), active share expires_at + lock ca 4 nut nhanh & 4 nut POST /triage/message -> unlock sau thu hoi, 0 console errors |
+| D4-FE-004 | FE | Đồng bộ fixture theo D4-AI-002, hoàn thiện bộ slide Ngày 4 (public/slides.html) và kiểm chứng tích hợp PR #25 (bf343b6) | P0 | REVIEW | D4-FE-003 | frontend/public/slides.html, StatusViews.tsx, fixtures.ts, docs/ui-screens.md; pnpm install --frozen-lockfile OK, pnpm build OK (6 routes), pytest 33 passed, scripts.check 10 paths; live browser QA tren integration/medipath-v5 (697c359) dat: TC02 petechiae phan luong ngay 2/5 doctor+SBAR, PHIEN 2 (Chua do) & PHIEN 3 (Da do) giu nguyen petechiae khong ghi de demo_a/b/c, fixture dong bo 2/5, /slides.html 6/6 slide khong tran ngang 1280x800 & 360x800, 0 console errors |

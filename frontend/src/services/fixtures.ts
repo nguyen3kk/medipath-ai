@@ -166,6 +166,21 @@ export const SIMULATION_SCENARIOS: SimulationScenarioDef[] = [
             "Dấu hiệu xuất huyết hoặc sốc nguy hiểm (mô phỏng). Cần đưa người bệnh tới cơ sở cấp cứu ngay lập tức.",
         },
       },
+      {
+        question:
+          "Trong 24 giờ qua có đau bụng dữ dội hoặc nôn liên tục không giữ được nước không?",
+        observationCode: "vomiting",
+      },
+      {
+        question:
+          "Người bệnh có cảm thấy khó thở bất thường hoặc tức ngực khi nghỉ ngơi không?",
+        observationCode: "dyspnea",
+        presentTriggersRedFlag: {
+          id: "RF_DYSPNEA_SEVERE",
+          message:
+            "Dấu hiệu khó thở nặng (mô phỏng). Cần đưa người bệnh tới cơ sở cấp cứu ngay lập tức.",
+        },
+      },
     ],
     defaultOutcomeLevel: "doctor",
     defaultReason: "overlapping_fever_symptoms_require_clinician_review",
@@ -424,6 +439,8 @@ export function advanceSimulatedConversation(
     return previous;
   }
 
+  const nextTurnCount = Math.min(previous.turn_count + 1, previous.max_turns);
+
   if (forceRedFlagInterrupt) {
     const obs: Record<string, ObservationState> = {
       ...previous.observations,
@@ -446,7 +463,7 @@ export function advanceSimulatedConversation(
         A: "Phân luồng khẩn cấp (mô phỏng): emergency. Cờ đỏ: RF_CHEST_PAIN_CARDIAC.",
         R: "Ưu tiên cảnh báo khẩn toàn màn hình, không chờ hỏi thêm hoặc gọi danh mục cơ sở.",
       },
-      turn_count: previous.turn_count,
+      turn_count: nextTurnCount,
       max_turns: previous.max_turns,
       synthetic: true,
       clinical_use: false,
@@ -484,7 +501,7 @@ export function advanceSimulatedConversation(
         A: `Phân luồng khẩn cấp (mô phỏng, chưa thẩm định): emergency. Cờ đỏ: ${rf.id}.`,
         R: "Ngừng hỏi ngay và hiển thị cảnh báo tiếp cận cấp cứu địa phương.",
       },
-      turn_count: previous.turn_count,
+      turn_count: nextTurnCount,
       max_turns: previous.max_turns,
       synthetic: true,
       clinical_use: false,
@@ -494,6 +511,43 @@ export function advanceSimulatedConversation(
       clusterLabel: def.clusterLabel,
       suggestedScenario: "alert",
       note: "Câu trả lời vừa kích hoạt cảnh báo đỏ mô phỏng.",
+    };
+  }
+
+  // Đồng bộ với P1 (D4-AI-002): ở kịch bản sốt cao giao thoa, khi người dùng xác định rõ chấm xuất huyết
+  // (present/absent) thì phân luồng ngay sang doctor + SBAR ở lượt 2/5, không hỏi lặp.
+  if (
+    def.id === "fever_overlap_dengue" &&
+    currentStep?.observationCode === "petechiae" &&
+    (answer === "present" || answer === "absent")
+  ) {
+    return {
+      stage: "classified",
+      level: "doctor",
+      questions: [],
+      observations: updatedObservations,
+      red_flags: [],
+      action_messages: [],
+      otc_group_ids: [],
+      sbar: {
+        S: `Phân luồng sơ bộ mô phỏng cần bác sĩ xem xét: ${def.title}.`,
+        B: `Mức trước: initial. ${summarizeObservations(updatedObservations)}`,
+        A: "Phân luồng sơ bộ (mô phỏng, chưa thẩm định): doctor. Cờ đỏ: không có.",
+        R: "Đề nghị người có chuyên môn xem xét trực tiếp (demo_review). Không tư vấn thuốc.",
+      },
+      turn_count: nextTurnCount,
+      max_turns: previous.max_turns,
+      synthetic: true,
+      clinical_use: false,
+      disclaimer: SYNTHETIC_TURN_DISCLAIMER,
+      reason:
+        answer === "present"
+          ? "petechiae_with_high_fever_requires_clinician_review"
+          : def.defaultReason,
+      isFixture: true,
+      clusterLabel: def.clusterLabel,
+      suggestedScenario: "handoff",
+      note: "Đã phân luồng ngay ở lượt 2/5 đồng bộ với P1 (D4-AI-002). Không hiển thị gợi ý thuốc OTC.",
     };
   }
 
@@ -508,7 +562,7 @@ export function advanceSimulatedConversation(
       level: null,
       questions: [nextStep.question],
       observations: updatedObservations,
-      turn_count: previous.turn_count + 1,
+      turn_count: nextTurnCount,
       note:
         answer === "unknown"
           ? "Đã ghi nhận 'Chưa rõ' (không suy diễn thành phủ định)."
@@ -550,7 +604,7 @@ export function advanceSimulatedConversation(
     action_messages: [],
     otc_group_ids: [],
     sbar,
-    turn_count: previous.turn_count,
+    turn_count: nextTurnCount,
     max_turns: previous.max_turns,
     synthetic: true,
     clinical_use: false,
