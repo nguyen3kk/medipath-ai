@@ -1,0 +1,209 @@
+{
+  "_meta": {
+    "description": "Mẫu JSON cho 4 stage hội thoại giả lập gửi P3 (API/DB) và P2 (UI). Dùng level ở API, ánh xạ care_level ở DB.",
+    "synthetic": true,
+    "clinical_use": false,
+    "clinically_validated": false,
+    "rules_version": "1.0.0",
+    "endpoint_note": "Các mẫu này mô tả hợp đồng dự kiến cho hội thoại nhiều lượt. Endpoint demo hiện hành vẫn là POST /triage/start với body {'case': 'home'|'pharmacy'|'handoff'|'alert'}."
+  },
+  "examples": {
+    "questioning": {
+      "stage": "questioning",
+      "level": null,
+      "questions": [
+        "Bạn có bị sốt cao đột ngột trên 38.5°C hay chỉ hơi ớn lạnh/không sốt?",
+        "Các triệu chứng đã kéo dài bao nhiêu ngày rồi?"
+      ],
+      "observations": {
+        "sore_throat": "present",
+        "runny_nose": "present",
+        "fever_high": "unknown"
+      },
+      "observation_details": {
+        "sore_throat": {
+          "presence": "present",
+          "severity": null,
+          "source_message_id": "msg-demo-001"
+        },
+        "runny_nose": {
+          "presence": "present",
+          "severity": null,
+          "source_message_id": "msg-demo-001"
+        },
+        "fever_high": {
+          "presence": "unknown",
+          "severity": null,
+          "source_message_id": null
+        }
+      },
+      "red_flags": [],
+      "action_messages": [],
+      "otc_group_ids": [],
+      "sbar": null,
+      "turn_count": 1,
+      "max_turns": 5,
+      "synthetic": true,
+      "clinical_use": false,
+      "disclaimer": "Dữ liệu mô phỏng, chưa thẩm định lâm sàng; không chẩn đoán hoặc gợi ý thuốc.",
+      "reason": "need_more_information"
+    },
+    "classified_self_care": {
+      "stage": "classified",
+      "level": "self_care",
+      "questions": [],
+      "observations": {
+        "sore_throat": "present",
+        "runny_nose": "present",
+        "fever_high": "absent",
+        "chest_pain": "absent",
+        "dyspnea": "absent"
+      },
+      "observation_details": {
+        "sore_throat": {
+          "presence": "present",
+          "severity": 2,
+          "source_message_id": "msg-demo-001"
+        },
+        "fever_high": {
+          "presence": "absent",
+          "severity": null,
+          "source_message_id": "msg-demo-002"
+        }
+      },
+      "red_flags": [],
+      "action_messages": [],
+      "otc_group_ids": [],
+      "sbar": null,
+      "turn_count": 2,
+      "max_turns": 5,
+      "synthetic": true,
+      "clinical_use": false,
+      "disclaimer": "Dữ liệu mô phỏng, chưa thẩm định lâm sàng; không chẩn đoán hoặc gợi ý thuốc.",
+      "reason": "mild_upper_respiratory_pattern"
+    },
+    "classified_pharmacist": {
+      "stage": "classified",
+      "level": "pharmacist",
+      "questions": [],
+      "observations": {
+        "dry_cough": "present",
+        "nasal_congestion": "present",
+        "fever_high": "absent"
+      },
+      "observation_details": {
+        "dry_cough": {
+          "presence": "present",
+          "severity": null,
+          "source_message_id": "msg-demo-003"
+        }
+      },
+      "red_flags": [],
+      "action_messages": [],
+      "otc_group_ids": [],
+      "sbar": null,
+      "turn_count": 1,
+      "max_turns": 5,
+      "synthetic": true,
+      "clinical_use": false,
+      "disclaimer": "Dữ liệu mô phỏng, chưa thẩm định lâm sàng; không chẩn đoán hoặc gợi ý thuốc.",
+      "reason": "pharmacist_guidance_requested_no_otc_returned"
+    },
+    "classified_doctor": {
+      "stage": "classified",
+      "level": "doctor",
+      "questions": [],
+      "observations": {
+        "fever_high": "present",
+        "headache": "present",
+        "petechiae": "absent"
+      },
+      "observation_details": {
+        "fever_high": {
+          "presence": "present",
+          "severity": null,
+          "source_message_id": "msg-demo-004"
+        },
+        "petechiae": {
+          "presence": "absent",
+          "severity": null,
+          "source_message_id": "msg-demo-005"
+        }
+      },
+      "red_flags": [],
+      "action_messages": [],
+      "otc_group_ids": [],
+      "sbar": {
+        "S": "Tái đánh giá mô phỏng: người bệnh báo chưa đỡ sau 48 giờ giả lập.",
+        "B": "Mức trước: self_care. Dấu hiệu ghi nhận present: fever_high, headache; absent: petechiae; unknown: không có.",
+        "A": "Phân luồng sơ bộ (mô phỏng, chưa thẩm định): doctor. Cờ đỏ: không có.",
+        "R": "Đề nghị người có chuyên môn xem xét trực tiếp (demo_review). Không tư vấn thuốc."
+      },
+      "turn_count": 2,
+      "max_turns": 5,
+      "synthetic": true,
+      "clinical_use": false,
+      "disclaimer": "Dữ liệu mô phỏng, chưa thẩm định lâm sàng; không chẩn đoán hoặc gợi ý thuốc.",
+      "reason": "not_improved_after_simulated_48h"
+    },
+    "emergency": {
+      "stage": "emergency",
+      "level": "emergency",
+      "questions": [],
+      "observations": {
+        "chest_pain": "present",
+        "dyspnea": "present"
+      },
+      "observation_details": {
+        "chest_pain": {
+          "presence": "present",
+          "severity": null,
+          "source_message_id": "msg-demo-tc04"
+        },
+        "dyspnea": {
+          "presence": "present",
+          "severity": null,
+          "source_message_id": "msg-demo-tc04"
+        }
+      },
+      "red_flags": [
+        "RF_CHEST_PAIN_CARDIAC"
+      ],
+      "action_messages": [
+        "Có dấu hiệu cảnh báo tim mạch cấp tính. Hãy gọi cấp cứu 115 hoặc đến ngay khoa cấp cứu gần nhất, không tự lái xe."
+      ],
+      "otc_group_ids": [],
+      "sbar": {
+        "S": "Phát hiện cờ đỏ mô phỏng: RF_CHEST_PAIN_CARDIAC.",
+        "B": "Mức trước: initial. Dấu hiệu ghi nhận present: chest_pain, dyspnea; absent: không có; unknown: không có.",
+        "A": "Phân luồng khẩn cấp (mô phỏng, chưa thẩm định): emergency. Cờ đỏ: RF_CHEST_PAIN_CARDIAC.",
+        "R": "Hiển thị cảnh báo gọi 115/cấp cứu ngay lập tức. Không trì hoãn để chờ hỏi thêm hay hoàn tất SBAR."
+      },
+      "turn_count": 1,
+      "max_turns": 5,
+      "synthetic": true,
+      "clinical_use": false,
+      "disclaimer": "Dữ liệu mô phỏng, chưa thẩm định lâm sàng; không chẩn đoán hoặc gợi ý thuốc.",
+      "reason": "deterministic_red_flag_override"
+    },
+    "unavailable": {
+      "stage": "unavailable",
+      "level": null,
+      "questions": [],
+      "observations": {},
+      "observation_details": {},
+      "red_flags": [],
+      "action_messages": [
+        "Dịch vụ phân luồng mô phỏng tạm thời không khả dụng hoặc dữ liệu đầu ra không hợp lệ. Không tự gán self_care; vui lòng để người có chuyên môn kiểm tra."
+      ],
+      "otc_group_ids": [],
+      "sbar": null,
+      "turn_count": 0,
+      "max_turns": 5,
+      "synthetic": true,
+      "clinical_use": false,
+      "disclaimer": "Dữ liệu mô phỏng, chưa thẩm định lâm sàng; không chẩn đoán hoặc gợi ý thuốc.",
+      "reason": "adapter_timeout_or_invalid_output"
+    }
+  }
+}

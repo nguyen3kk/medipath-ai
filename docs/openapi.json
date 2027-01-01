@@ -5,6 +5,54 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/triage/message": {
+      "post": {
+        "summary": "Message",
+        "operationId": "message_triage_message_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Message"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reply"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Turn"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -57,12 +105,34 @@
       "get": {
         "summary": "Episodes",
         "operationId": "episodes_episodes_get",
+        "parameters": [
+          {
+            "name": "include_details",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Details"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -125,7 +195,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Input"
+                "$ref": "#/components/schemas/Reassessment"
               }
             }
           }
@@ -331,6 +401,404 @@
           "case"
         ],
         "title": "Input"
+      },
+      "Message": {
+        "properties": {
+          "case": {
+            "type": "string",
+            "enum": [
+              "home",
+              "pharmacy",
+              "handoff",
+              "alert"
+            ],
+            "title": "Case"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "present",
+                  "absent",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "case"
+        ],
+        "title": "Message"
+      },
+      "Reassessment": {
+        "properties": {
+          "case": {
+            "type": "string",
+            "enum": [
+              "home",
+              "pharmacy",
+              "handoff",
+              "alert"
+            ],
+            "title": "Case"
+          },
+          "improved": {
+            "type": "boolean",
+            "title": "Improved",
+            "default": false
+          },
+          "expected_seq": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Seq"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "case"
+        ],
+        "title": "Reassessment"
+      },
+      "Reply": {
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "classified",
+              "questioning",
+              "emergency",
+              "unavailable"
+            ],
+            "title": "Stage"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "self_care",
+                  "pharmacist",
+                  "doctor",
+                  "emergency"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Questions"
+          },
+          "observations": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "present",
+                "absent",
+                "unknown"
+              ]
+            },
+            "type": "object",
+            "title": "Observations",
+            "default": {}
+          },
+          "observation_details": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Observation Details",
+            "default": {}
+          },
+          "red_flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Red Flags",
+            "default": []
+          },
+          "action_messages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Action Messages",
+            "default": []
+          },
+          "otc_group_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 0,
+            "title": "Otc Group Ids"
+          },
+          "sbar": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sbar"
+          },
+          "turn_count": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Turn Count",
+            "default": 0
+          },
+          "max_turns": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Max Turns",
+            "default": 5
+          },
+          "synthetic": {
+            "type": "boolean",
+            "const": true,
+            "title": "Synthetic",
+            "default": true
+          },
+          "clinical_use": {
+            "type": "boolean",
+            "const": false,
+            "title": "Clinical Use",
+            "default": false
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": "MediPath chỉ hỗ trợ sàng lọc sơ bộ, không thay thế chẩn đoán hay đơn thuốc của bác sĩ."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "episode_id": {
+            "type": "string",
+            "title": "Episode Id"
+          },
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "assessment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessment Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stage",
+          "episode_id",
+          "session_id",
+          "assessment_id"
+        ],
+        "title": "Reply"
+      },
+      "Turn": {
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "classified",
+              "questioning",
+              "emergency",
+              "unavailable"
+            ],
+            "title": "Stage"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "self_care",
+                  "pharmacist",
+                  "doctor",
+                  "emergency"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Questions"
+          },
+          "observations": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "present",
+                "absent",
+                "unknown"
+              ]
+            },
+            "type": "object",
+            "title": "Observations",
+            "default": {}
+          },
+          "observation_details": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Observation Details",
+            "default": {}
+          },
+          "red_flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Red Flags",
+            "default": []
+          },
+          "action_messages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Action Messages",
+            "default": []
+          },
+          "otc_group_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 0,
+            "title": "Otc Group Ids"
+          },
+          "sbar": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sbar"
+          },
+          "turn_count": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Turn Count",
+            "default": 0
+          },
+          "max_turns": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Max Turns",
+            "default": 5
+          },
+          "synthetic": {
+            "type": "boolean",
+            "const": true,
+            "title": "Synthetic",
+            "default": true
+          },
+          "clinical_use": {
+            "type": "boolean",
+            "const": false,
+            "title": "Clinical Use",
+            "default": false
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": "MediPath chỉ hỗ trợ sàng lọc sơ bộ, không thay thế chẩn đoán hay đơn thuốc của bác sĩ."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stage"
+        ],
+        "title": "Turn"
       },
       "ValidationError": {
         "properties": {

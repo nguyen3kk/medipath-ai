@@ -136,3 +136,59 @@ def test_tables(client):
             c.scalar(select(r.c.status).where(r.c.assessment_id == a["assessment_id"]))
             == "completed"
         )
+
+
+def test_improvement_snapshot_and_retry(client):
+    first = client.post("/triage/start", json={"case": "home"}).json()
+    eid = first["episode_id"]
+    path = f"/triage/{eid}/reassess"
+    a, p = main.t["assessments"], main.t["health_profiles"]
+    with main.engine.begin() as c:
+        c.execute(p.update().where(p.c.user_id == main.USER).values(allergies=["fixture"]))
+    data = {"case": "home", "improved": True, "expected_seq": 1}
+    second = client.post(path, json=data).json()
+    assert second["session_id"] != first["session_id"] and second["level"] == "self_care"
+    assert client.post(path, json=data).status_code == 409
+    assert client.post(path, json=data | {"improved": "false"}).status_code == 422
+    with main.engine.connect() as c:
+        old, new = [c.scalar(select(a.c.health_profile_snapshot).where(
+            a.c.id == item["assessment_id"])) for item in (first, second)]
+        assert old["allergies"] != new["allergies"] == ["fixture"]
+    share = client.post(f"/episodes/{eid}/shares").json()
+    rows = client.get("/episodes?include_details=true").json()
+    row = next(x for x in rows if x["episode_id"] == eid)
+    assert [x["improved"] for x in row["history"]] == [None, True]
+    assert set(row["shares"][0]) == {"id", "expires_at", "revoked_at"}
+    assert row["shares"][0]["id"] == share["id"]
+    for case in ("alert", "home"):
+        assert client.post(path, json={"case": case, "improved": True}).json()["level"] == "emergency"
+
+
+def test_cross_owner_and_repeat_review(client, monkeypatch):
+    eid = client.post("/triage/start", json={"case": "handoff"}).json()["episode_id"]
+    review = f"/episodes/{eid}/review"
+    for _ in range(2):
+        assert client.post(review).json()["decision"] == "demo_received"
+    url = f"/episodes/{eid}/shares"
+    key = client.post(url).json()["id"]
+    monkeypatch.setattr(main, "USER", "22222222-2222-2222-2222-222222222222")
+    assert client.post(review).status_code == client.post(url).status_code == 404
+    assert client.delete("/shares/" + key).status_code == 404
+    assert client.post(f"/triage/{eid}/reassess", json={"case": "home"}).status_code == 404
+
+
+def test_rollback_after_writes(client, monkeypatch):
+    eid = client.post("/triage/start", json={"case": "home"}).json()["episode_id"]
+    original = main.finish
+
+    def fail(*args):
+        original(*args)
+        raise RuntimeError("fixture rollback")
+
+    monkeypatch.setattr(main, "finish", fail)
+    with pytest.raises(RuntimeError, match="fixture rollback"):
+        client.post(f"/triage/{eid}/reassess", json={"case": "home"})
+    with main.engine.connect() as c:
+        assert len(main.history(c, eid)) == 1
+        logs = main.t["follow_up_logs"]
+        assert not c.scalar(select(logs.c.id).where(logs.c.episode_id == eid))

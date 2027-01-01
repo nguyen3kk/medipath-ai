@@ -1,0 +1,182 @@
+{
+  "D1-AI-001": {
+    "id": "D1-AI-001",
+    "role": "AI",
+    "status": "REVIEW",
+    "title": "Rà soát catalog, tách bộ kiểm tra cờ đỏ độc lập và test hồi quy TC04/phủ định",
+    "priority": "P0",
+    "depends": "",
+    "evidence": "ai/safety/red_flags.py, ai/triage/catalog.py, ai/tests/test_red_flags.py; pytest ai/tests backend/tests scripts/test_tasks.py -> 53 passed; scripts.check -> 10 paths",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T08:21:05.533424+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:21:06.227281+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:22:08.636711+00:00",
+        "status": "REVIEW",
+        "evidence": "ai/safety/red_flags.py, ai/triage/catalog.py, ai/tests/test_red_flags.py; pytest ai/tests backend/tests scripts/test_tasks.py -> 53 passed; scripts.check -> 10 paths",
+        "approval": ""
+      }
+    ]
+  },
+  "D1-AI-002": {
+    "id": "D1-AI-002",
+    "role": "AI",
+    "status": "REVIEW",
+    "title": "Chốt schema JSON 4 stage, tạo mẫu JSON và cập nhật docs/ai-triage-spec.md gửi P3/P2",
+    "priority": "P0",
+    "depends": "D1-AI-001",
+    "evidence": "ai/triage/schemas.py, ai/triage/stage_examples.json, ai/tests/test_schemas.py, docs/ai-triage-spec.md; pytest -> 64 passed; scripts.check -> 10 paths",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T08:21:05.672608+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:22:56.031003+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:23:22.500788+00:00",
+        "status": "REVIEW",
+        "evidence": "ai/triage/schemas.py, ai/triage/stage_examples.json, ai/tests/test_schemas.py, docs/ai-triage-spec.md; pytest -> 64 passed; scripts.check -> 10 paths",
+        "approval": ""
+      }
+    ]
+  },
+  "D2-AI-001": {
+    "id": "D2-AI-001",
+    "role": "AI",
+    "status": "REVIEW",
+    "title": "Xây adapter hội thoại mô phỏng, trích xuất trạng thái triệu chứng và guard trước/sau mô hình",
+    "priority": "P0",
+    "depends": "D1-AI-002",
+    "evidence": "ai/prompts/system_prompt.py, ai/triage/sbar.py, ai/triage/conversation.py, ai/tests/test_conversation.py; pytest -> 75 passed; scripts.check -> 10 paths",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T08:21:05.808804+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:23:56.108509+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:24:19.348776+00:00",
+        "status": "REVIEW",
+        "evidence": "ai/prompts/system_prompt.py, ai/triage/sbar.py, ai/triage/conversation.py, ai/tests/test_conversation.py; pytest -> 75 passed; scripts.check -> 10 paths",
+        "approval": ""
+      }
+    ]
+  },
+  "D3-AI-001": {
+    "id": "D3-AI-001",
+    "role": "AI",
+    "status": "REVIEW",
+    "title": "Hoàn thiện sinh SBAR từ dữ kiện phiên, kiểm thử 16 chuyển tiếp và ca biên",
+    "priority": "P0",
+    "depends": "D2-AI-001",
+    "evidence": "ai/triage/conversation.py (fix SBAR.B previous_level), ai/tests/test_edge_cases.py; pytest -> 102 passed; scripts.check -> 10 paths",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T08:21:05.945303+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:24:32.599698+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:25:13.671470+00:00",
+        "status": "REVIEW",
+        "evidence": "ai/triage/conversation.py (fix SBAR.B previous_level), ai/tests/test_edge_cases.py; pytest -> 102 passed; scripts.check -> 10 paths",
+        "approval": ""
+      }
+    ]
+  },
+  "D4-AI-001": {
+    "id": "D4-AI-001",
+    "role": "AI",
+    "status": "REVIEW",
+    "title": "Chạy bộ đánh giá 18 kịch bản (gồm TC01-TC06 phạm vi AI) và xuất báo cáo ai/evaluation/",
+    "priority": "P0",
+    "depends": "D3-AI-001",
+    "evidence": "ai/evaluation/scenarios.json, ai/evaluation/run_eval.py, ai/evaluation/results.json, ai/evaluation/results.md, ai/tests/test_evaluation.py; eval 18/18 PASS (simulated, avg 2.785ms, max 8.762ms, 0/18 real model); pytest -> 103 passed; scripts.check -> 10 paths",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T08:21:06.098568+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:25:37.604363+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T08:26:18.652766+00:00",
+        "status": "REVIEW",
+        "evidence": "ai/evaluation/scenarios.json, ai/evaluation/run_eval.py, ai/evaluation/results.json, ai/evaluation/results.md, ai/tests/test_evaluation.py; eval 18/18 PASS (simulated, avg 2.785ms, max 8.762ms, 0/18 real model); pytest -> 103 passed; scripts.check -> 10 paths",
+        "approval": ""
+      }
+    ]
+  },
+  "D4-AI-002": {
+    "id": "D4-AI-002",
+    "role": "AI",
+    "status": "REVIEW",
+    "title": "Sửa luồng petechiae=present, đồng bộ improved=true theo P3/P2 và đối chiếu kế hoạch 6 tuần trong docs/ai-triage-spec.md",
+    "priority": "P0",
+    "depends": "D4-AI-001",
+    "evidence": "ai/triage/conversation.py, ai/tests/test_edge_cases.py, docs/ai-triage-spec.md, ai/evaluation/results.{json,md}; eval 18/18 PASS (simulated, min 0.191ms, avg 0.917ms, p95 4.692ms, max 4.692ms, 0/18 real model); pytest -> 106 passed; scripts.check -> 10 paths",
+    "approval": "",
+    "history": [
+      {
+        "utc": "2026-12-30T17:19:52.736670+00:00",
+        "status": "TODO",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T17:19:52.833191+00:00",
+        "status": "IN_PROGRESS",
+        "evidence": "",
+        "approval": ""
+      },
+      {
+        "utc": "2026-12-30T17:20:31.950076+00:00",
+        "status": "REVIEW",
+        "evidence": "ai/triage/conversation.py, ai/tests/test_edge_cases.py, docs/ai-triage-spec.md, ai/evaluation/results.{json,md}; eval 18/18 PASS (simulated, min 0.191ms, avg 0.917ms, p95 4.692ms, max 4.692ms, 0/18 real model); pytest -> 106 passed; scripts.check -> 10 paths",
+        "approval": ""
+      }
+    ]
+  }
+}
