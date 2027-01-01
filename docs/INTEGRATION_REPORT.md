@@ -1,6 +1,6 @@
 # MediPath v5 · Báo cáo tích hợp và QA
 
-Ngày 31/12/2026 · P3 · [Issue #24](https://github.com/nguyen3kk/medipath-ai/issues/24) · [Draft PR #25](https://github.com/nguyen3kk/medipath-ai/pull/25)
+Cập nhật 01/01/2027 · P3 · [Issue #24](https://github.com/nguyen3kk/medipath-ai/issues/24) · [PR #25](https://github.com/nguyen3kk/medipath-ai/pull/25)
 
 **Sẵn sàng trình diễn cục bộ bằng dữ liệu mô phỏng.** Chưa nghiệm thu, chưa thẩm định y khoa, chưa đủ điều kiện dùng với bệnh nhân hay vận hành công khai.
 
@@ -11,10 +11,10 @@ Ngày 31/12/2026 · P3 · [Issue #24](https://github.com/nguyen3kk/medipath-ai/i
 | Gốc | main | 46527754f9f78a97c780e67f76768486d3b33958 | v5 |
 | 1 | feat/ai-agent | 51ee4e119e8256d67fd7e9b50ef64bc6ca2482c6 | #8, 6 việc AI |
 | 2 | feat/backend-data | 885dbd5b1790ffc7165fdfee7bf478a77b06e0ca | #16, 4 việc BE |
-| 3 | feat/frontend-ui | f9a822121a9c3ceffad2c735070614e8648fff7b | #9, 9 việc FE |
-| Tích hợp | integration/medipath-v5 | ddb1264 → bf343b6 | Ghép ba nhánh rồi sửa tái đánh giá |
+| 3 | feat/frontend-ui | c9e02aeea8c9957fb59998ab055df9faaf7898ee | #9, 10 việc FE |
+| Tích hợp | integration/medipath-v5 | ddb1264 → bf343b6 → 697c359 + c9e02ae | Ghép ba nhánh, sửa tái đánh giá và bổ sung slide |
 
-Đối chiếu Git cho thấy đủ 19 việc REVIEW trước khi thêm D4-BE-002. P1 bổ sung D4-AI-002 sau mốc 18. Chỉ HANDOFF.md và TASKS.md xung đột. Đã kiểm tra từng dòng bàn giao, ba tệp progress và 20 dòng đầu TASKS trước khi thêm việc tích hợp. Sau đồng bộ có 20 việc, gồm 6 AI, 9 FE và 5 BE. REVIEW chờ nhóm xác nhận.
+Đối chiếu Git cho thấy đủ 19 việc REVIEW trước khi thêm D4-BE-002. P1 bổ sung D4-AI-002 sau mốc 18. Chỉ HANDOFF.md và TASKS.md xung đột. Đã kiểm tra từng dòng bàn giao, ba tệp progress và 20 dòng đầu TASKS trước khi thêm việc tích hợp. Sau D4-BE-002 và lần đồng bộ D4-FE-004 từ #26 có 21 việc, gồm 6 AI, 10 FE và 5 BE. REVIEW chờ nhóm xác nhận.
 
 Next.js 16, TypeScript và Tailwind 4 gọi FastAPI từ trình duyệt. Pydantic giới hạn đầu vào. FastAPI gọi Python trong ai/ trực tiếp, dùng luật cờ đỏ, bộ hội thoại mô phỏng và SQLAlchemy. PostgreSQL 17 lưu dữ liệu trong volume. SQLite phục vụ chạy nhanh và kiểm thử. API dùng một tài khoản mẫu cố định.
 
@@ -48,11 +48,15 @@ Next.js 16, TypeScript và Tailwind 4 gọi FastAPI từ trình duyệt. Pydanti
 | Chat trực tiếp | home, pharmacy, alert đạt ba mức tương ứng. handoff + present hoặc absent → doctor lượt 2. unknown liên tiếp → doctor lượt 5. Đã đỡ giữ self_care. Mở trang đợt và thu hồi link sau điều hướng đạt. |
 | Lỗi | 409 thật khi trả lời phiên đã chốt hoặc gửi lại seq cũ. 410 thật sau thu hồi, hết hạn dùng đồng hồ giả trong test. 503 do mô phỏng timeout ở TestClient và chặn phản hồi mạng trong Chrome, giao diện hiện unavailable. Không gây sự cố dịch vụ thật. |
 
+### Kiểm tra lại ngày 01/01/2027
+
+Sau khi ghép c9e02ae, chạy lại 120 bài Python và 25 bài backend trong container (hai bộ có phần trùng), đối chiếu 11 đường dẫn, build production bằng Compose và chạy scripts.smoke_demo. Chrome 1280×800 và 360×800 đạt các luồng chat API, 409, 410, 503 mô phỏng và kiểm tra fixture TC02 trả lời Có ở lượt 2/5 mà không gọi API chat. [Bộ slide](../frontend/public/slides.html) hiển thị đủ sáu trang, có miễn trừ trách nhiệm, không tràn ngang, điều hướng ArrowRight và Home hoạt động. Mở [slide cục bộ](http://localhost:3000/slides.html) khi web đang chạy.
+
 ## 5. Lỗi và giới hạn còn lại
 
 Ghi nhận tại ddb1264 rằng tái đánh giá sau chat thay dấu hiệu bằng demo_a/b/c. Đã sửa ở bf343b6 bằng cách nạp lượt kết thúc từ DB và gọi reassess_triage. Ba bài hồi quy kiểm tra present, absent, unknown qua hai lần theo dõi và chuyển cấp cứu. Luồng /triage/start vẫn độc lập với chat.
 
-Chưa phát hiện lỗi chặn ba demo trong phạm vi đã chạy. Starlette cảnh báo TestClient dùng httpx sắp ngừng được hỗ trợ. Chưa thử tải đồng thời, mạng bên ngoài, migration từ DB cũ hoặc thiết bị thật. Tài liệu v5 ban đầu mô tả 10 đường dẫn và các giới hạn cũ. Khi đối chiếu bản này dùng [OpenAPI](openapi.json) và [hợp đồng](api-contract.md).
+Chrome ghi nhận GET /favicon.ico trả 404 ở lần mở mới, đã báo P2 trên #26. Chưa phát hiện lỗi chặn ba demo trong phạm vi đã chạy. Starlette cảnh báo TestClient dùng httpx sắp ngừng được hỗ trợ. Chưa thử tải đồng thời, mạng bên ngoài, migration từ DB cũ hoặc thiết bị thật. Tài liệu v5 ban đầu mô tả 10 đường dẫn và các giới hạn cũ. Khi đối chiếu bản này dùng [OpenAPI](openapi.json) và [hợp đồng](api-contract.md).
 
 ## 6. Mức sẵn sàng demo
 
@@ -64,7 +68,7 @@ Dùng localhost và DB mẫu riêng. Trình diễn lần lượt ca nhẹ, ca c�
 
 - [ ] Nhóm review #25, xác nhận kết quả từng vai trò và quyết định cách tích hợp vào main. Tránh ghép lặp các PR thành viên.
 - [ ] Đối chiếu đúng cổng thi, điều kiện dự thi, ngôn ngữ, biểu mẫu, kích thước tệp, hạn và múi giờ với thông báo của ban tổ chức.
-- [ ] Hoàn thiện slide và video dự phòng theo [kịch bản](submission.md), che token, ghi rõ giới hạn mô phỏng và kiểm tra quyền sử dụng tài sản.
+- [ ] Rà soát bản slide sáu trang và quay video dự phòng theo [kịch bản](submission.md), che token, ghi rõ giới hạn mô phỏng và kiểm tra quyền sử dụng tài sản.
 - [ ] Chạy lại trên máy trình diễn, kiểm tra quyền xem của liên kết nộp từ tài khoản khác, chỉ định người nộp và giữ xác nhận. Không đưa server demo một tài khoản lên Internet.
 
 ## 8. Chạy trên máy mới

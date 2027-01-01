@@ -126,7 +126,7 @@
     "title": "Tích hợp ba PR và kiểm thử toàn hệ thống",
     "priority": "P0",
     "depends": "",
-    "evidence": "docs/INTEGRATION_REPORT.md, bf343b6. 120 pytest đạt, OpenAPI 11 paths, Docker backend 25 đạt, Chrome 1280/360 đạt, 409/410 thật, 503 mô phỏng. PR #25.",
+    "evidence": "Đồng bộ #26 c9e02ae vào PR #25. 21 việc REVIEW, pytest 120 đạt, Docker backend 25 đạt, OpenAPI 11 paths, Chrome 1280/360 đạt 6 slide và TC02. Favicon 404 báo P2.",
     "approval": "",
     "history": [
       {
@@ -151,6 +151,12 @@
         "utc": "2026-12-30T19:06:07.369168+00:00",
         "status": "REVIEW",
         "evidence": "docs/INTEGRATION_REPORT.md, bf343b6. 120 pytest đạt, OpenAPI 11 paths, Docker backend 25 đạt, Chrome 1280/360 đạt, 409/410 thật, 503 mô phỏng. PR #25.",
+        "approval": ""
+      },
+      {
+        "utc": "2027-01-01T14:38:17.890240+00:00",
+        "status": "REVIEW",
+        "evidence": "Đồng bộ #26 c9e02ae vào PR #25. 21 việc REVIEW, pytest 120 đạt, Docker backend 25 đạt, OpenAPI 11 paths, Chrome 1280/360 đạt 6 slide và TC02. Favicon 404 báo P2.",
         "approval": ""
       }
     ]

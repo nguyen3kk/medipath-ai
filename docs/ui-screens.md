@@ -17,7 +17,7 @@
 | **04. Diễn tiến & Tái đánh giá** | Ngày 3 | `/episodes/[id]` & Timeline trên `/` | **Hoàn tất & Tích hợp (`REVIEW`)** | Khi backend hỗ trợ `Reassessment` (PR #16): mở nút `Đã đỡ` (`improved: true`), gửi `expected_seq` chặn lặp `409`, khôi phục timeline sau F5 qua `GET /episodes?include_details=true`. Khi chạy trên `main` cũ: tự khóa nút `Đã đỡ` |
 | **05. Hồ sơ đợt & Chia sẻ 24h / 410** | Ngày 3 | `/records` & `/share/[token]` | **Hoàn tất & Tích hợp (`REVIEW`)** | Lọc theo mức độ, xem số link đang mở & thu hồi sau F5 (không trả token thô), `HTTP 410` xóa sạch dữ liệu cũ, **chế độ in `@media print`** sạch. Chưa làm mã QR riêng & xuất PDF server-side |
 | **06. Bảng duyệt ca bác sĩ** | Đối chiếu MVP | `/doctor` | **Đã khóa cổng quyền an toàn (`REVIEW`)** | Chờ API xác thực `GET /me` và `GET /doctor-reviews`; không cho nhập `doctor_id` thủ công, không rò rỉ ca bệnh |
-| **QA, Mobile & Tài liệu nộp bài** | Ngày 4 | `docs/ui-screens.md`, `HANDOFF.md` | **Hoàn tất (`REVIEW`)** | Đã kiểm thử live cả `main` (10 paths) lẫn tích hợp P1+P2+P3 (11 paths) ở `1280×800` & `360×800`. **Chưa tự quay file video MP4 / âm thanh** |
+| **QA, Mobile & Tài liệu nộp bài** | Ngày 4 | `docs/ui-screens.md`, `HANDOFF.md`, `/slides.html` | **Hoàn tất (`REVIEW`)** | Đã kiểm thử live `main` (10 paths), tích hợp P1+P2+P3 & `integration/medipath-v5` (`697c359`, 11 paths) ở `1280×800` & `360×800`; đã dựng bộ slide 6 trang tại `frontend/public/slides.html`. **Chưa tự quay file video MP4 / âm thanh** |
 
 ---
 
@@ -32,8 +32,8 @@
   - `fetchEpisodes({ includeDetails })`: hỗ trợ `GET /episodes?include_details=true`.
   - `revokeEpisodeShare()`: xử lý `DELETE /shares/{key}` HTTP `204` không gọi `json()`.
   - `maskSharePath()`: che token trên mọi màn hình và không prefetch `GET /share/{token}`.
-- **`services/fixtures.ts`**: Hồ sơ `Nguyễn Văn An (Hồ sơ Demo)` khớp `db/seed.sql`, 6 kịch bản hội thoại fixture (`cold_mild`, `cough_pharmacy`, `fever_overlap_dengue`, `chest_pain_alert`, `max_turns_unclear`, `service_unavailable`), luôn đóng dấu `isFixture: true` và giữ `otc_group_ids: []`.
-- **Components chính:** `StatusViews.tsx` (kèm thanh điều hướng `/`, `/records`, `/profile`, `/doctor` & badge `GET /knowledge/summary`), `OnboardingCard.tsx`, `EmergencyBanner.tsx`, `CareLevelCard.tsx`, `Observations.tsx`, `ChatFrame.tsx`, `EpisodeTimeline.tsx` (kèm `SbarCard` + in tóm tắt), `SharePanel.tsx` (kèm danh sách `persistedShares` thu hồi sau F5), `History.tsx`.
+- **`services/fixtures.ts`**: Hồ sơ `Nguyễn Văn An (Hồ sơ Demo)` khớp `db/seed.sql`, 6 kịch bản hội thoại fixture (`cold_mild`, `cough_pharmacy`, `fever_overlap_dengue`, `chest_pain_alert`, `max_turns_unclear`, `service_unavailable`), luôn đóng dấu `isFixture: true` và giữ `otc_group_ids: []`. Kịch bản `fever_overlap_dengue` đã đồng bộ với P1 (`D4-AI-002` `51ee4e1`): trả lời `present`/`absent` cho `petechiae` phân luồng ngay sang `doctor` + `SBAR` ở lượt `2/5`, còn `unknown` đi đủ 5 lượt.
+- **Components chính & Tài liệu trình bày:** `StatusViews.tsx` (kèm thanh điều hướng `/`, `/records`, `/profile`, `/doctor`, liên kết `Slide (6 trang) ↗` tới `/slides.html` & badge `GET /knowledge/summary`), `OnboardingCard.tsx`, `EmergencyBanner.tsx`, `CareLevelCard.tsx`, `Observations.tsx`, `ChatFrame.tsx`, `EpisodeTimeline.tsx` (kèm `SbarCard` + in tóm tắt), `SharePanel.tsx` (kèm danh sách `persistedShares` thu hồi sau F5), `History.tsx` và bộ slide trình bày độc lập [`frontend/public/slides.html`](../frontend/public/slides.html).
 - **Print mode:** `globals.css` (`@media print` ẩn `.no-print`, giữ nguyên banner miễn trừ trách nhiệm & nhãn `DỮ LIỆU MÔ PHỎNG`).
 
 ---
@@ -84,11 +84,18 @@
 - Khi gọi `DELETE /shares/{id}` (`204 No Content`), công cụ log mạng trình duyệt ghi `net::ERR_ABORTED`, nhưng backend đã thu hồi thành công (xác nhận qua `HTTP 410` ở bản `main` và trạng thái `"Đã thu hồi"` ở bản tích hợp).
 - Chưa đo tải đồng thời nhiều tab bằng Playwright tốc độ cao (đã có khóa `inFlightRef` + `expected_seq` `409` ở tầng API/UI).
 
+### 4.3. Kiểm thử tích hợp nhánh `integration/medipath-v5` (`697c359`, `D4-FE-004`)
+- **Bản chạy:** Backend trích xuất sạch ngoài repo từ `origin/integration/medipath-v5` (`697c359`, gồm P1 `51ee4e1` + P3 `bf343b6`, `uvicorn` SQLite tạm cổng `8000`, 11 paths) + Frontend `feat/frontend-ui` (`next start` cổng `3000`).
+- **Kết quả quan sát thực tế (`0` lỗi console JS, `0` page error):**
+  - **Live `D4-AI-002` + `D4-BE-002` (`bf343b6`) trên `/` (`1280×800`):** Bắt đầu `POST /triage/message` kịch bản `TC02 handoff` (phiên `b3f590c7`, `1/5`) → chọn `✓ Có (present)` → phân luồng ngay ở **`Lượt hỏi 2/5`** sang `Gặp bác sĩ (doctor)` (không hỏi lặp), hiện `Chấm xuất huyết dưới da · Có`, tạo đợt `73638361` với `SBAR.B` ghi rõ `body_ache, fever_high, headache, petechiae` (`suspected_dengue_petechiae_present`). Tái đánh giá **`PHIÊN 2` (`Chưa đỡ`, `A: c947c940`)** và **`PHIÊN 3` (`✓ Đã đỡ`, `A: 6d466caf`)** đều giữ nguyên `Gặp bác sĩ (doctor)`, giữ `Chấm xuất huyết dưới da · Có` và `petechiae` trong `SBAR.B` (không bị ghi đè thành `demo_a/b/c`).
+  - **Fixture cục bộ đồng bộ `D4-AI-002`:** Bật `Chuyển thử Fixture cục bộ` → chọn `Sốt cao giao thoa cúm / nghi sốt xuất huyết` → chọn `✓ Có (present)` → phân luồng ngay ở `Lượt hỏi 2/5` sang `Gặp bác sĩ (doctor)` kèm `Chấm xuất huyết dưới da · Có` và nhãn `Hội thoại Fixture mô phỏng`.
+  - **Bộ slide 6 trang `http://localhost:3000/slides.html`:** Hiển thị đủ 6/6 slide, điều hướng bàn phím `ArrowRight` / `Home` hoạt động, banner miễn trừ trách nhiệm & nhãn `DEMO • Dữ liệu giả lập` hiện trên mọi slide, không tràn ngang ở cả **`1280×800`** (`1280px`) lẫn **`360×800`** (`344.8px`, cạnh phải phần tử hiển thị tối đa `328.8px <= 360px`).
+
 ---
 
-## 5. Dàn ý Slide & Kịch bản Video Dự phòng 3 phút (khớp `docs/submission.md`)
+## 5. Bộ Slide 6 Trang & Kịch bản Video Dự phòng 3 phút (khớp `docs/submission.md`)
 
-> **Trạng thái tệp nộp:** Đã hoàn thiện dàn ý slide, kịch bản thao tác chi tiết và đã kiểm chứng live trên trình duyệt. **Chưa tự quay file video MP4 hay thu âm thanh.**
+> **Trạng thái tệp nộp:** Đã hoàn thiện bộ slide 6 trang tự chứa chạy trực tiếp tại [`frontend/public/slides.html`](../frontend/public/slides.html) (truy cập `/slides.html` khi chạy frontend, hỗ trợ điều hướng phím mũi tên và in PDF `@media print`), cùng kịch bản thao tác chi tiết và biên bản kiểm thử trình duyệt. **Chưa tự quay file video MP4 hay thu âm thanh.**
 
 ### Dàn ý 6 Slide
 1. **Bài toán & Giới hạn bản thử:** Quá tải tiếp nhận tuyến cơ sở, 3 vai trò (P1 AI, P2 FE, P3 BE), chỉ dùng dữ liệu giả.

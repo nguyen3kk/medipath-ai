@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MediPath v5 · Slide Thuyết trình (Mô phỏng)</title>
+  <style>
+    :root {
+      --bg: #f0f6f5;
+      --card: #ffffff;
+      --ink: #103c40;
+      --muted: #475569;
+      --teal: #0f766e;
+      --teal-soft: #e6f4f1;
+      --border: #cbd5e1;
+      --emerald: #047857;
+      --amber: #92400e;
+      --orange: #9a3412;
+      --red: #b91c1c;
+      --red-soft: #fef2f2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.5;
+      overflow-x: clip;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 1px solid #99f6e4;
+      padding: 10px 16px;
+    }
+    .topbar-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid #5eead4;
+      background: var(--teal-soft);
+      color: var(--ink);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    button, a.btn {
+      cursor: pointer;
+      border: 1px solid #94a3b8;
+      background: #fff;
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    button.primary {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #fff;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button:focus-visible, a.btn:focus-visible {
+      outline: 2px solid var(--teal);
+      outline-offset: 2px;
+    }
+    .stage {
+      max-width: 1040px;
+      margin: 20px auto 36px;
+      padding: 0 16px;
+    }
+    .slide {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 28px 22px;
+      box-shadow: 0 6px 24px rgba(16, 60, 64, 0.06);
+      min-height: 520px;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .slide.active { display: flex; }
+    .kicker {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--teal);
+      margin: 0 0 6px;
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(22px, 3.2vw, 34px);
+      line-height: 1.2;
+      color: #0b2d30;
+    }
+    .lead {
+      font-size: 15px;
+      color: var(--muted);
+      margin: 0 0 18px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .box {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      background: #f8fafc;
+    }
+    .box h2 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      color: #0f172a;
+    }
+    .box p, .box li {
+      margin: 0;
+      font-size: 13.5px;
+      color: #334155;
+    }
+    .box ul { padding-left: 18px; margin: 6px 0 0; }
+    .box li + li { margin-top: 4px; }
+    .lvl-self { border-color: #6ee7b7; background: #ecfdf5; }
+    .lvl-self h2 { color: var(--emerald); }
+    .lvl-pharm { border-color: #fcd34d; background: #fffbeb; }
+    .lvl-pharm h2 { color: var(--amber); }
+    .lvl-doc { border-color: #fdba74; background: #fff7ed; }
+    .lvl-doc h2 { color: var(--orange); }
+    .lvl-emg { border-color: #fca5a5; background: var(--red-soft); }
+    .lvl-emg h2 { color: var(--red); }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .metric {
+      border: 1px solid #99f6e4;
+      background: #f0fdfa;
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric strong {
+      display: block;
+      font-size: 26px;
+      color: var(--teal);
+    }
+    .metric span {
+      font-size: 12px;
+      color: #334155;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+      word-break: break-word;
+    }
+    th { background: #f1f5f9; font-weight: 700; }
+    .footer {
+      margin-top: 20px;
+      padding-top: 12px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: #475569;
+    }
+    .disclaimer {
+      font-weight: 700;
+      color: var(--red);
+    }
+    @media (max-width: 600px) {
+      .slide { padding: 18px 16px; min-height: auto; }
+      table { font-size: 12px; }
+    }
+    @media print {
+      body { background: #fff; }
+      .topbar { display: none !important; }
+      .stage { max-width: none; margin: 0; padding: 0; }
+      .slide {
+        display: flex !important;
+        page-break-after: always;
+        break-after: page;
+        box-shadow: none;
+        border: 1px solid #94a3b8;
+        margin-bottom: 16px;
+        min-height: 92vh;
+      }
+      .slide:last-child { page-break-after: auto; break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>✚ MediPath v5</span>
+        <span class="pill">DEMO • Dữ liệu giả lập</span>
+        <span id="counter" aria-live="polite" style="font-size:13px;color:#475569;">Slide 1 / 6</span>
+      </div>
+      <div class="controls">
+        <a class="btn" href="/">← Về ứng dụng</a>
+        <button id="prevBtn" type="button">← Trước</button>
+        <button id="nextBtn" type="button" class="primary">Sau →</button>
+        <button id="printBtn" type="button">In / Xuất PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- SLIDE 1 -->
+    <section class="slide active" data-slide="1" aria-label="Slide 1">
+      <div>
+        <p class="kicker">Slide 1 / 6 · Bài toán &amp; Phạm vi</p>
+        <h1>MediPath v5 — Hỗ trợ sàng lọc sơ bộ &amp; phân luồng y tế tuyến cơ sở</h1>
+        <p class="lead">
+          Tổ chức quy trình sàng lọc triệu chứng sơ bộ, phát hiện cảnh báo khẩn, tái đánh giá cùng đợt bệnh kèm phiếu bàn giao SBAR và chia sẻ hồ sơ tạm thời 24 giờ.
+        </p>
+        <div class="grid">
+          <div class="box">
+            <h2>Vấn đề thực tế</h2>
+            <p>Tiếp nhận tập trung khiến ca nhẹ và ca cần ưu tiên đi chung một hàng đợi; dữ liệu triệu chứng trước khám chưa được chuẩn hóa để bác sĩ đọc nhanh.</p>
+          </div>
+          <div class="box">
+            <h2>Phân công nhóm 3 thành viên</h2>
+            <ul>
+              <li><strong>P1 · AI &amp; An toàn:</strong> Luật cờ đỏ độc lập, hội thoại 4 stage, đánh giá 18 kịch bản.</li>
+              <li><strong>P2 · Frontend &amp; UX:</strong> Next.js 16, 6 màn hình MVP, kiểm thử 1280px/360px &amp; offline.</li>
+              <li><strong>P3 · Backend &amp; Dữ liệu:</strong> FastAPI, PostgreSQL 17 (14 bảng), OpenAPI 11 paths, Docker Compose.</li>
+            </ul>
+          </div>
+          <div class="box lvl-emg">
+            <h2>Giới hạn bản trình diễn</h2>
+            <p>Chỉ dùng dữ liệu mô phỏng (synthetic), chưa thẩm định lâm sàng, chưa gọi LLM thật, chưa tư vấn thuốc OTC và không công bố hiệu quả giảm tải thực tế.</p>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <span class="disclaimer">MediPath chỉ hỗ trợ sàng lọc sơ bộ, không thay thế chẩn đoán hay đơn thuốc của bác sĩ.</span>
+        <span>Nguồn đối chiếu: AGENTS.md · TASKS.md · docs/submission.md</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2 -->
+    <section class="slide" data-slide="2" aria-label="Slide 2">
+      <div>
+        <p class="kicker">Slide 2 / 6 · Kiến trúc &amp; An toàn Y khoa</p>
+        <h1>Kiến trúc khóa chặt &amp; 5 nguyên tắc an toàn bắt buộc</h1>
+        <p class="lead">
+          Next.js 16 (TypeScript strict + Tailwind 4) → FastAPI + Pydantic → Module AI Python trong <code>ai/</code> → PostgreSQL 17 / SQLite (14 bảng, 19 khóa ngoại).
+        </p>
+        <div class="grid">
+          <div class="box">
+            <h2>1. Không chẩn đoán khẳng định</h2>
+            <p>Mọi đầu ra dùng ngôn ngữ định hướng sơ bộ, khóa ô nhập triệu chứng tự do và không hiển thị danh mục thuốc OTC hay kháng sinh.</p>
+          </div>
+          <div class="box lvl-emg">
+            <h2>2. Cờ đỏ độc lập trước mô hình</h2>
+            <p>Kiểm tra luật cứng từ <code>red_flags.json</code> trước mỗi lượt. Khớp cờ đỏ → cắt ngang ngay sang <code>emergency</code>, không hạ mức khi tái đánh giá.</p>
+          </div>
+          <div class="box">
+            <h2>3. Tách bạch Có / Không / Chưa rõ</h2>
+            <p>Lưu riêng <code>present</code>, <code>absent</code>, <code>unknown</code>; không suy diễn im lặng thành phủ định. Khi lỗi dịch vụ trả <code>unavailable</code>, không mặc định màu xanh.</p>
+          </div>
+          <div class="box">
+            <h2>4. Snapshot hồ sơ bất biến</h2>
+            <p>Mỗi bản ghi <code>assessments</code> sao chép nguyên trạng <code>health_profiles</code> tại thời điểm đánh giá, không sửa ngược lịch sử cũ.</p>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <span class="disclaimer">MediPath chỉ hỗ trợ sàng lọc sơ bộ, không thay thế chẩn đoán hay đơn thuốc của bác sĩ.</span>
+        <span>Nguồn đối chiếu: AGENTS.md · docs/architecture.md</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 3 -->
+    <section class="slide" data-slide="3" aria-label="Slide 3">
+      <div>
+        <p class="kicker">Slide 3 / 6 · Hội thoại 4 Stage &amp; Phân luồng 4 Mức</p>
+        <h1>Demo 1 &amp; 2 — Phân luồng rõ chữ, biểu tượng, màu sắc &amp; ưu tiên Cấp cứu</h1>
+        <p class="lead">
+          Hỗ trợ đồng thời 4 nút dự phòng <code>POST /triage/start</code> và hội thoại nhiều lượt <code>POST /triage/message</code> (giới hạn 5 lượt, tự phát hiện năng lực qua <code>/openapi.json</code>).
+        </p>
+        <div class="grid">
+          <div class="box lvl-self">
+            <h2>Tự chăm sóc (self_care)</h2>
+            <p>Ca nhẹ (TC01): theo dõi tại nhà mô phỏng, hiển thị 3 trạng thái quan sát Có / Không / Chưa rõ.</p>
+          </div>
+          <div class="box lvl-pharm">
+            <h2>Gặp dược sĩ (pharmacist)</h2>
+            <p>Ca ho/ngạt mũi nhẹ (TC03): lọc danh mục cơ sở mẫu loại <code>pharmacy</code>, tuyệt đối không trả thuốc OTC.</p>
+          </div>
+          <div class="box lvl-doc">
+            <h2>Gặp bác sĩ (doctor)</h2>
+            <p>Trùng triệu chứng sốt cao (TC02): hỏi <code>petechiae</code>; trả lời Có/Không chốt lượt 2, Chưa rõ hỏi tới lượt 5 → <code>doctor</code> + SBAR.</p>
+          </div>
+          <div class="box lvl-emg">
+            <h2>Cấp cứu (emergency · TC04)</h2>
+            <p>Khớp <code>RF_CHEST_PAIN_CARDIAC</code>: banner đỏ toàn màn hình tự nhận focus, dừng hỏi, ẩn nút Chưa đỡ, tải độc lập cơ sở <code>has_emergency=true</code>.</p>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <span class="disclaimer">MediPath chỉ hỗ trợ sàng lọc sơ bộ, không thay thế chẩn đoán hay đơn thuốc của bác sĩ.</span>
+        <span>Nguồn đối chiếu: docs/ai-triage-spec.md · docs/test-cases.md</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 4 -->
+    <section class="slide" data-slide="4" aria-label="Slide 4">
+      <div>
+        <p class="kicker">Slide 4 / 6 · Tái đánh giá, SBAR &amp; Chia sẻ 24 giờ</p>
+        <h1>Demo 3 — Theo dõi cùng đợt bệnh (TC05) &amp; Liên kết thu hồi HTTP 410 (TC06)</h1>
+        <p class="lead">
+          Đóng vòng lặp khép kín trong cùng một <code>episode_id</code> mà không tạo đợt rời rạc, bảo toàn chứng cứ triệu chứng và cho phép thu hồi liên kết kể cả sau khi tải lại trang.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Bước trong Demo 3</th>
+              <th>Hành động &amp; API</th>
+              <th>Kết quả đã kiểm chứng</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1. Khởi tạo đợt</td>
+              <td><code>POST /triage/start</code> hoặc <code>/triage/message</code></td>
+              <td>Tạo <code>episode_id</code>, <code>seq = 1</code>, chụp <code>health_profile_snapshot</code>.</td>
+            </tr>
+            <tr>
+              <td>2. Theo dõi sau 48h giả lập</td>
+              <td><code>POST /triage/{eid}/reassess</code> kèm <code>improved</code> &amp; <code>expected_seq</code></td>
+              <td><code>improved=true</code> giữ mức cũ; <code>improved=false</code> nâng lên <code>doctor</code> + SBAR; bảo toàn <code>petechiae</code> sau chat; chặn gửi lặp bằng <code>HTTP 409</code>.</td>
+            </tr>
+            <tr>
+              <td>3. Tiếp nhận giả lập</td>
+              <td><code>POST /episodes/{eid}/review</code></td>
+              <td>Ghi nhận <code>demo_received</code> (không cấp quyền bác sĩ thật).</td>
+            </tr>
+            <tr>
+              <td>4. Chia sẻ 24h &amp; Thu hồi</td>
+              <td><code>POST /episodes/{eid}/shares</code> → <code>DELETE /shares/{id}</code></td>
+              <td>Lưu <code>token_hash</code>, che token trên UI, khôi phục danh sách link sau F5 qua <code>include_details=true</code>; mở lại sau thu hồi trả <strong>HTTP 410</strong> và xóa dữ liệu cũ.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="footer">
+        <span class="disclaimer">MediPath chỉ hỗ trợ sàng lọc sơ bộ, không thay thế chẩn đoán hay đơn thuốc của bác sĩ.</span>
+        <span>Nguồn đối chiếu: docs/api-contract.md · docs/INTEGRATION_REPORT.md</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 5 -->
+    <section class="slide" data-slide="5" aria-label="Slide 5">
+      <div>
+        <p class="kicker">Slide 5 / 6 · Giao diện 6 Màn hình MVP &amp; Ranh giới Minh bạch</p>
+        <h1>Hệ thống màn hình đầy đủ &amp; tách bạch rõ API thật với Fixture</h1>
+        <table>
+          <thead>
+            <tr>
+              <th>Route</th>
+              <th>Chức năng chính</th>
+              <th>Nguồn dữ liệu &amp; Ranh giới</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/</code></td>
+              <td>Onboarding, 4 nút dự phòng, hội thoại 5 lượt, thẻ kết quả, timeline, chia sẻ &amp; lịch sử</td>
+              <td>API thật (11 paths tích hợp; tự fallback fixture nếu API cũ thiếu route)</td>
+            </tr>
+            <tr>
+              <td><code>/episodes/[id]</code></td>
+              <td>Chi tiết diễn tiến theo <code>seq</code>, tái đánh giá, SBAR, thu hồi link sau F5, in tóm tắt</td>
+              <td>API thật qua <code>GET /episodes?include_details=true</code></td>
+            </tr>
+            <tr>
+              <td><code>/records</code></td>
+              <td>Quản lý danh sách đợt bệnh, lọc theo 4 mức, theo dõi &amp; thu hồi nhanh link mở</td>
+              <td>API thật; không tự tạo ngày khám hay tên bác sĩ</td>
+            </tr>
+            <tr>
+              <td><code>/share/[token]</code></td>
+              <td>Trang đọc bản chia sẻ chỉ đọc, không prefetch, xóa sạch dữ liệu khi HTTP 410, chế độ in</td>
+              <td>API thật <code>GET /share/{token}</code> (<code>Cache-Control: no-store</code>)</td>
+            </tr>
+            <tr>
+              <td><code>/profile</code></td>
+              <td>Hồ sơ sức khỏe nền 3 trạng thái (Có / Không / Chưa rõ), cảnh báo dị ứng Ibuprofen</td>
+              <td><strong>Fixture cục bộ</strong> (chờ API <code>GET/PUT /health-profile</code>)</td>
+            </tr>
+            <tr>
+              <td><code>/doctor</code></td>
+              <td>Cổng kiểm soát phân quyền duyệt ca bác sĩ</td>
+              <td><strong>Đã khóa quyền</strong> (chờ <code>GET /me</code> &amp; <code>/doctor-reviews</code>, không nhập <code>doctor_id</code>)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="footer">
+        <span class="disclaimer">MediPath chỉ hỗ trợ sàng lọc sơ bộ, không thay thế chẩn đoán hay đơn thuốc của bác sĩ.</span>
+        <span>Nguồn đối chiếu: docs/ui-screens.md · docs/reference/ui-screens.md</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 6 -->
+    <section class="slide" data-slide="6" aria-label="Slide 6">
+      <div>
+        <p class="kicker">Slide 6 / 6 · Kết quả Kiểm thử &amp; Bước tiếp theo</p>
+        <h1>Bằng chứng kiểm thử tích hợp &amp; Lộ trình sau bản demo</h1>
+        <div class="metrics">
+          <div class="metric"><strong>120</strong><span>Pytest đạt (AI + BE + tasks)</span></div>
+          <div class="metric"><strong>18 / 18</strong><span>Kịch bản đánh giá AI mô phỏng</span></div>
+          <div class="metric"><strong>14</strong><span>Bảng PostgreSQL 17 (19 FK)</span></div>
+          <div class="metric"><strong>11</strong><span>OpenAPI paths khớp scripts.check</span></div>
+          <div class="metric"><strong>6</strong><span>Route Next.js (1280px &amp; 360px)</span></div>
+          <div class="metric"><strong>0</strong><span>Lỗi console trong kiểm thử live</span></div>
+        </div>
+        <div class="grid" style="margin-top:16px;">
+          <div class="box">
+            <h2>Đã xác minh thực tế</h2>
+            <ul>
+              <li>Docker Compose production build (Node 24 + FastAPI + PostgreSQL 17 healthy).</li>
+              <li>Bảo toàn phiên sau restart API và bảo toàn <code>petechiae</code> qua tái đánh giá (<code>bf343b6</code>).</li>
+              <li>Xử lý đúng <code>HTTP 409</code>, <code>HTTP 410</code>, <code>HTTP 503 unavailable</code> và mất mạng offline.</li>
+            </ul>
+          </div>
+          <div class="box">
+            <h2>Bước tiếp theo trước vận hành thật</h2>
+            <ul>
+              <li>Thẩm định lâm sàng tri thức y khoa và bộ luật cờ đỏ với chuyên gia y tế.</li>
+              <li>Bổ sung xác thực đa người dùng, phân quyền bác sĩ thật, <code>/health-profile</code>, QR &amp; PDF.</li>
+              <li>Kiểm thử tải đồng thời, thiết bị di động vật lý và tuân thủ bảo vệ dữ liệu sức khỏe.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <span class="disclaimer">MediPath chỉ hỗ trợ sàng lọc sơ bộ, không thay thế chẩn đoán hay đơn thuốc của bác sĩ.</span>
+        <span>Nguồn đối chiếu: docs/INTEGRATION_REPORT.md · docs/ui-screens.md</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const counter = document.getElementById("counter");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const printBtn = document.getElementById("printBtn");
+      let current = 0;
+
+      function render() {
+        slides.forEach((el, idx) => {
+          el.classList.toggle("active", idx === current);
+        });
+        counter.textContent = "Slide " + (current + 1) + " / " + slides.length;
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === slides.length - 1;
+      }
+
+      prevBtn.addEventListener("click", () => {
+        if (current > 0) { current -= 1; render(); }
+      });
+      nextBtn.addEventListener("click", () => {
+        if (current < slides.length - 1) { current += 1; render(); }
+      });
+      printBtn.addEventListener("click", () => window.print());
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === "PageDown") {
+          if (current < slides.length - 1) { current += 1; render(); }
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          if (current > 0) { current -= 1; render(); }
+        } else if (e.key === "Home") {
+          current = 0; render();
+        } else if (e.key === "End") {
+          current = slides.length - 1; render();
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

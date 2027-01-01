@@ -98,6 +98,14 @@ export function DisclaimerBanner({
               </a>
             );
           })}
+          <a
+            href="/slides.html"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-lg border border-teal-200 bg-white px-3 py-1.5 text-xs font-semibold text-teal-900 transition hover:border-teal-400 hover:bg-teal-50"
+          >
+            Slide (6 trang) ↗
+          </a>
         </nav>
 
         <p className="mt-2 text-xs leading-relaxed text-slate-700 sm:text-sm">
